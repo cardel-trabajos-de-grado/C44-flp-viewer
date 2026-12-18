@@ -7,7 +7,7 @@ import type { LogEntry } from './console'
 import type { HelpSection } from './help'
 import type { Example } from './examples'
 import type { GlossaryTerm } from './glossary'
-import type { Falla } from './ayuda'
+import type { ControlPista, Cuenta, Perfil, Proveedor, ServicioAyuda } from './ayuda'
 
 export interface EditorPanelProps {
   files: EditorFile[]
@@ -44,11 +44,45 @@ export interface ConsoleOutputProps {
 }
 
 export interface AyudaPanelProps {
-  url: string
-  falla: Falla
+  servicio: ServicioAyuda
+  control: ControlPista
+  cuenta: Cuenta
   sections: HelpSection[]
   onOpenFile: (name: string) => void
   onOpenHelp: (sectionId: string) => void
+  onEntrar: () => void
+}
+
+export interface AyudaBarraProps {
+  hayError: boolean
+  cuenta: Cuenta
+  onPista: () => void
+  onCuenta: () => void
+}
+
+export interface DialogoProps {
+  titulo: string
+  onClose: () => void
+  children: ReactNode
+}
+
+export interface IngresoModalProps {
+  servicio: ServicioAyuda
+  entrar: (proveedor: Proveedor) => Promise<void>
+  onClose: () => void
+}
+
+export interface CuentaModalProps {
+  perfil: Perfil
+  salir: () => Promise<void>
+  borrar: () => Promise<void>
+  onClose: () => void
+}
+
+export interface PistasModalProps {
+  servicio: ServicioAyuda
+  onProbar: () => void
+  onClose: () => void
 }
 
 export interface ExpandControls {
@@ -174,6 +208,7 @@ export interface NavbarProps {
   running: boolean
   stepMode: boolean
   onStepModeToggle: () => void
+  ayuda?: ReactNode
 }
 
 export interface InitEnvModalProps {

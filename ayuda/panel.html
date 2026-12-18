@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Panel de FLP Viewer</title>
+<style>
+  :root { color-scheme: dark; --linea: #3c3c3c; --suave: #a1a1aa; --acento: #7dd3fc; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #1e1e1e; color: #e4e4e7; font: 14px/1.5 system-ui, sans-serif; }
+  main { max-width: 1280px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 20px; margin: 0; } h2 { font-size: 15px; margin: 32px 0 8px; }
+  p { margin: 4px 0; } .suave { color: var(--suave); }
+  .fila { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+  .cifras { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-top: 20px; }
+  .cifra { border: 1px solid var(--linea); border-radius: 8px; padding: 12px; background: #252526; }
+  .cifra b { display: block; font-size: 22px; font-variant-numeric: tabular-nums; }
+  .tabla { overflow-x: auto; border: 1px solid var(--linea); border-radius: 8px; }
+  table { border-collapse: collapse; width: 100%; } th, td { text-align: left; padding: 8px 12px; border-top: 1px solid var(--linea); white-space: nowrap; }
+  th { border-top: 0; color: var(--suave); font-weight: 500; background: #252526; } td.num { font-variant-numeric: tabular-nums; }
+  button { font: inherit; color: #e4e4e7; background: #2d2d2d; border: 1px solid #555; border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+  button:hover { background: #3a3a3a; } button:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+  button.peligro { border-color: #b91c1c; color: #fca5a5; } button:disabled { opacity: .5; cursor: default; }
+  #aviso { color: #fbbf24; min-height: 21px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="fila"><h1>Panel de FLP Viewer</h1><div id="acciones"></div></div>
+  <p id="aviso" role="status"></p>
+  <div id="entrar"></div>
+  <div id="contenido"></div>
+</main>
+<script src="/panel.js"></script>
+</body>
+</html>

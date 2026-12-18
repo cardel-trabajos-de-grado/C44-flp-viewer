@@ -1,14 +1,44 @@
 import { createServer } from 'node:http'
+import { readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { armarPeticion, cargarTemas, leerConsulta, revisarPista } from './pista.mjs'
 import { crearLimites } from './limites.mjs'
 import { leerCadena, preguntar as preguntarAlModelo } from './modelo.mjs'
+import { almacenEnMemoria, almacenFirestore, credencialDeCloudRun } from './almacen.mjs'
+import { crearCuentas } from './cuentas.mjs'
+import { verificadorDelPanel, verificadorDePersonas } from './identidad.mjs'
 
 const MAX_CUERPO = 80_000
 const MENSAJES = {
   espera: 'Hay muchas consultas en este momento. Intenta de nuevo en un minuto.',
   dia: 'Se acabaron las pistas de hoy. La ayuda de la barra superior sigue disponible.',
   falla: 'No pude armar una pista para este error. Intenta de nuevo o abre la ayuda.',
+  invitado: 'Ya usaste tus pistas de hoy como invitado. Con una cuenta tienes más.',
+  invitados: 'Se acabaron por hoy las pistas para invitados. Con una cuenta puedes seguir.',
+  persona: 'Ya usaste tus pistas de hoy. Mañana tienes más; la ayuda de la barra superior sigue disponible.',
+  bloqueado: 'Tu cuenta no puede pedir pistas. Habla con tu docente.',
+  registro: 'Falta terminar tu registro. Cierra la sesión y entra de nuevo.',
+  apagada: 'Las pistas están apagadas en este momento.',
+  sesion: 'Tu sesión venció. Entra de nuevo.',
+}
+const EMPRESAS = { google: 'Google', groq: 'Groq' }
+const ES_ID = /^[\w-]{8,64}$/
+const ES_EJEMPLO = /^[\w-]{1,60}$/
+
+const carpeta = dirname(fileURLToPath(import.meta.url))
+const PANEL = {
+  '/panel': ['panel.html', 'text/html; charset=utf-8'],
+  '/panel.js': ['panel.js', 'text/javascript; charset=utf-8'],
+}
+const SEGURIDAD_PANEL = {
+  'Content-Security-Policy': [
+    "default-src 'none'", "script-src 'self' https://accounts.google.com/gsi/client", "style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style",
+    "connect-src 'self' https://accounts.google.com/gsi/", 'frame-src https://accounts.google.com/gsi/', "frame-ancestors 'none'", "base-uri 'none'", "form-action 'none'",
+  ].join('; '),
+  'Cross-Origin-Opener-Policy': 'same-origin-allow-popups',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'X-Content-Type-Options': 'nosniff',
 }
 
 async function leerCuerpo(req) {
@@ -28,8 +58,16 @@ async function leerCuerpo(req) {
 
 // Cloud Run agrega la dirección real al final; lo anterior lo puede escribir cualquiera.
 const direccion = (req) => req.headers['x-forwarded-for']?.split(',').at(-1).trim() ?? req.socket.remoteAddress
+const permiso = (req) => /^Bearer (\S+)$/.exec(req.headers.authorization ?? '')?.[1]
 
-export function crearServidor({ origen, temas, modelos, limites = crearLimites(), preguntar = preguntarAlModelo }) {
+export function crearServidor({
+  origen, temas, modelos,
+  limites = crearLimites(),
+  preguntar = preguntarAlModelo,
+  cuentas = crearCuentas(almacenEnMemoria()),
+  acceso = null, // { firebase, verificarPersona }: sin esto solo hay invitados
+  panel = null, // { cliente, verificar }: sin esto no hay panel
+}) {
   async function buscarPista(consulta) {
     const peticion = armarPeticion(consulta, temas)
     for (const modelo of modelos) {
@@ -38,7 +76,7 @@ export function crearServidor({ origen, temas, modelos, limites = crearLimites()
         const { respuesta, ...uso } = await preguntar(modelo, peticion)
         const pista = revisarPista(respuesta, consulta, temas)
         console.log(JSON.stringify({ ...registro, ...uso, sirve: pista !== null }))
-        if (pista) return pista
+        if (pista) return { pista, modelo: modelo.nombre }
       } catch (e) {
         console.log(JSON.stringify({ ...registro, falla: e.message }))
       }
@@ -46,41 +84,130 @@ export function crearServidor({ origen, temas, modelos, limites = crearLimites()
     return null
   }
 
-  return createServer(async (req, res) => {
-    const responder = (codigo, cuerpo) => {
-      res.writeHead(codigo, {
-        'Content-Type': 'application/json; charset=utf-8',
-        'Cache-Control': 'no-store',
-        'Access-Control-Allow-Origin': origen,
-        'Access-Control-Allow-Headers': 'Content-Type',
-        Vary: 'Origin',
-      })
-      res.end(cuerpo ? JSON.stringify(cuerpo) : undefined)
-    }
-    if (req.method === 'OPTIONS') return responder(204)
-    if (req.method === 'GET' && req.url === '/') return responder(200, { estado: 'ok' })
-    if (req.method !== 'POST' || req.url !== '/pista') return responder(404, { mensaje: 'No existe.' })
-    if (req.headers.origin !== origen) return responder(403, { mensaje: 'Origen no permitido.' })
+  const negar = (codigo, motivo) => [codigo, { motivo, mensaje: MENSAJES[motivo] }]
 
-    const consulta = leerConsulta(await leerCuerpo(req))
-    if (!consulta) return responder(400, { mensaje: 'La consulta no es válida o el código es muy largo.' })
-
+  async function darPista(cuerpo, persona, req) {
+    const consulta = leerConsulta(cuerpo)
+    const navegador = cuerpo?.invitado
+    if (!consulta || (!persona && !ES_ID.test(navegador ?? ''))) return [400, { mensaje: 'La consulta no es válida o el código es muy largo.' }]
+    if (!(await cuentas.activa())) return negar(503, 'apagada')
     const motivo = limites.entrar(direccion(req))
-    if (motivo) return responder(429, { mensaje: MENSAJES[motivo] })
+    if (motivo) return negar(429, motivo)
     try {
-      const pista = await buscarPista(consulta)
-      return pista ? responder(200, pista) : responder(502, { mensaje: MENSAJES.falla })
+      const cupo = await cuentas.reservar({ persona, navegador })
+      if (cupo.motivo) return negar(['bloqueado', 'registro'].includes(cupo.motivo) ? 403 : 429, cupo.motivo)
+      const hallada = await buscarPista(consulta)
+      if (!hallada) {
+        await cuentas.soltar(cupo.tomados)
+        return negar(502, 'falla')
+      }
+      const ejemplo = ES_EJEMPLO.test(cuerpo.ejemplo ?? '') ? cuerpo.ejemplo : null
+      const id = persona ? await cuentas.anotar(persona, { ejemplo, error: consulta.error, modelo: hallada.modelo }) : null
+      return [200, { ...hallada.pista, id, quedan: cupo.quedan }]
     } finally {
       limites.salir()
+    }
+  }
+
+  // Lo que usa el visor. Devuelve [código, cuerpo].
+  async function atenderVisor(req) {
+    const ruta = `${req.method} ${req.url}`
+    if (ruta === 'GET /estado') {
+      return [200, {
+        activa: await cuentas.activa(),
+        firebase: acceso?.firebase ?? null,
+        porInvitado: cuentas.porInvitado,
+        porPersona: cuentas.porPersona,
+        empresas: [...new Set(modelos.map((m) => EMPRESAS[m.nombre.split(':')[0]]).filter(Boolean))],
+      }]
+    }
+    if (!['POST /pista', 'POST /paso', 'GET /cuenta', 'POST /cuenta', 'DELETE /cuenta'].includes(ruta)) return [404, { mensaje: 'No existe.' }]
+    if (req.headers.origin !== origen) return [403, { mensaje: 'Origen no permitido.' }]
+
+    const token = permiso(req)
+    const persona = token && acceso ? await acceso.verificarPersona(token) : null
+    if ((token || ruta !== 'POST /pista') && !persona) return negar(401, 'sesion')
+    if (ruta === 'GET /cuenta') return [200, await cuentas.leer(persona)]
+    if (ruta === 'DELETE /cuenta') {
+      await cuentas.borrar(persona.uid)
+      return [200, {}]
+    }
+    const cuerpo = await leerCuerpo(req)
+    if (ruta === 'POST /pista') return darPista(cuerpo, persona, req)
+    if (ruta === 'POST /paso') {
+      if (!ES_ID.test(cuerpo?.id ?? '') || ![2, 3].includes(cuerpo.paso)) return [400, { mensaje: 'Paso no válido.' }]
+      await cuentas.avanzar(persona, cuerpo.id, cuerpo.paso)
+      return [200, {}]
+    }
+    if (cuerpo?.acepto !== true) return [400, { mensaje: 'Falta aceptar las condiciones.' }]
+    const perfil = await cuentas.registrar(persona)
+    return perfil ? [200, perfil] : negar(403, 'bloqueado')
+  }
+
+  async function atenderPanel(req) {
+    const ruta = `${req.method} ${req.url}`
+    if (ruta === 'GET /panel/cliente') return [200, { cliente: panel.cliente }]
+    if (!(await panel.verificar(permiso(req)))) return [403, { mensaje: 'Esta cuenta no administra el visor.' }]
+    if (ruta === 'GET /panel/datos') return [200, await cuentas.resumen()]
+    if (req.method !== 'POST') return [404, { mensaje: 'No existe.' }]
+    const { uid, bloqueado, activa } = (await leerCuerpo(req)) ?? {}
+    if (ruta === 'POST /panel/activar' && typeof activa === 'boolean') await cuentas.activar(activa)
+    else if (ruta === 'POST /panel/bloquear' && ES_ID.test(uid ?? '') && typeof bloqueado === 'boolean') await cuentas.bloquear(uid, bloqueado)
+    else if (ruta === 'POST /panel/borrar' && ES_ID.test(uid ?? '')) await cuentas.borrar(uid)
+    else return [400, { mensaje: 'Petición no válida.' }]
+    return [200, {}]
+  }
+
+  return createServer(async (req, res) => {
+    const enviar = (codigo, cabeceras, cuerpo) => {
+      res.writeHead(codigo, { 'Cache-Control': 'no-store', ...cabeceras })
+      res.end(cuerpo)
+    }
+    const json = (cabeceras, [codigo, cuerpo]) => enviar(codigo, { 'Content-Type': 'application/json; charset=utf-8', ...cabeceras }, JSON.stringify(cuerpo))
+    const delPanel = req.url === '/panel' || req.url.startsWith('/panel/') || req.url === '/panel.js'
+    const cabeceras = delPanel ? SEGURIDAD_PANEL : {
+      'Access-Control-Allow-Origin': origen,
+      'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+      'Access-Control-Allow-Methods': 'GET, POST, DELETE',
+      'Access-Control-Max-Age': '3600',
+      Vary: 'Origin',
+    }
+    try {
+      if (delPanel) {
+        if (!panel) return json(cabeceras, [404, { mensaje: 'No existe.' }])
+        const archivo = PANEL[req.url]
+        if (archivo) return enviar(200, { ...cabeceras, 'Content-Type': archivo[1] }, readFileSync(join(carpeta, archivo[0])))
+        return json(cabeceras, await atenderPanel(req))
+      }
+      if (req.method === 'OPTIONS') return enviar(204, cabeceras)
+      if (req.method === 'GET' && req.url === '/') return json(cabeceras, [200, { estado: 'ok' }])
+      return json(cabeceras, await atenderVisor(req))
+    } catch (e) {
+      console.error(JSON.stringify({ severity: 'ERROR', message: e.message }))
+      if (!res.headersSent) json(cabeceras, negar(500, 'falla'))
     }
   })
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const temas = cargarTemas(process.env.AYUDA_TEMAS ?? 'app/content/help')
-  const modelos = leerCadena(process.env.AYUDA_MODELOS)
+  const e = process.env
+  const temas = cargarTemas(e.AYUDA_TEMAS ?? 'app/content/help')
+  const modelos = leerCadena(e.AYUDA_MODELOS)
   if (modelos.length === 0) throw new Error('Falta GEMINI_API_KEY o GROQ_API_KEY.')
-  const total = Number(process.env.AYUDA_TOTAL_DIA) || 400
-  crearServidor({ origen: process.env.AYUDA_ORIGEN ?? 'http://localhost:3000', temas, modelos, limites: crearLimites({ total }) })
-    .listen(Number(process.env.PORT) || 8080, () => console.log(`Ayuda lista: ${temas.length} temas, ${modelos.map((m) => m.nombre).join(', ')}`))
+  const total = Number(e.AYUDA_TOTAL_DIA) || 400
+  const proyecto = e.AYUDA_PROYECTO
+  const almacen = proyecto ? almacenFirestore({ proyecto, credencial: credencialDeCloudRun() }) : almacenEnMemoria()
+  crearServidor({
+    origen: e.AYUDA_ORIGEN ?? 'http://localhost:3000',
+    temas,
+    modelos,
+    limites: crearLimites({ total }),
+    cuentas: crearCuentas(almacen, { total }),
+    acceso: proyecto && e.AYUDA_FIREBASE_CLAVE
+      ? { firebase: { apiKey: e.AYUDA_FIREBASE_CLAVE, authDomain: `${proyecto}.firebaseapp.com`, projectId: proyecto }, verificarPersona: verificadorDePersonas(proyecto) }
+      : null,
+    panel: e.AYUDA_PANEL_CLIENTE && e.AYUDA_ADMIN
+      ? { cliente: e.AYUDA_PANEL_CLIENTE, verificar: verificadorDelPanel({ cliente: e.AYUDA_PANEL_CLIENTE, correo: e.AYUDA_ADMIN }) }
+      : null,
+  }).listen(Number(e.PORT) || 8080, () => console.log(`Ayuda lista: ${temas.length} temas, ${modelos.map((m) => m.nombre).join(', ')}`))
 }

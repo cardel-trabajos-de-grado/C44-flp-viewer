@@ -126,6 +126,10 @@ Las pistas las escribe un modelo de lenguaje desde un servicio aparte, en `ayuda
 | `ayuda/pista.mjs` | Instrucciones para el modelo y revisión de cada pista: descarta la que trae código nuevo o dice qué cambiar |
 | `ayuda/modelo.mjs` | Modelos con nivel gratuito, en orden: Gemini 3.1 Flash-Lite, GPT-OSS 120B en Groq y Gemini 3.5 Flash-Lite |
 | `ayuda/limites.mjs` | Consultas por minuto y por día para cada dirección, y total del día |
+| `ayuda/cuentas.mjs` | Cupos de invitados y de personas, registro de pistas, bloqueo y borrado |
+| `ayuda/almacen.mjs` | Firestore por su API REST, y un almacén en memoria para cuando no hay cuentas |
+| `ayuda/identidad.mjs` | Revisa la firma y el destinatario de los permisos de Firebase y de Google |
+| `ayuda/panel.html`, `ayuda/panel.js` | Panel de administración, en `/panel` del servicio de pistas |
 | `ayuda/evaluar.mjs` | Pide pistas para 13 errores típicos, provocados en un intérprete del curso |
 
 El navegador quita los comentarios del código antes de enviarlo. El nivel gratuito de Gemini permite a Google usar lo enviado para mejorar sus productos, exige ser mayor de 18 años y no se puede ofrecer en la Unión Europea, el Reino Unido ni Suiza; el botón no aparece con una zona horaria europea.
@@ -136,5 +140,28 @@ AYUDA_URL=http://localhost:8080 pnpm dev
 ```
 
 Sin `AYUDA_URL` el visor funciona igual y no muestra el botón. Así se apaga la ayuda durante un parcial.
+
+### Cuentas
+
+Un invitado tiene 3 pistas al día por navegador, y entre todos los invitados hay 60. Quien entra con Google o GitHub tiene 30. El total diario es de 400.
+
+De cada cuenta se guarda el nombre, el correo, el primer y el último ingreso y, por cada pista, la fecha, el ejemplo, la clase de error y hasta qué paso se abrió. El código no se guarda. Cada persona acepta estas condiciones antes de entrar y puede borrar su cuenta desde el visor.
+
+El panel muestra las cuentas y su uso, bloquea, borra y apaga las pistas. Vive fuera del visor y usa un identificador de cliente de Google propio, de modo que un permiso tomado del visor no lo abre. El visor nunca recibe datos de otras personas y la base rechaza toda lectura desde el navegador (`firestore.rules`).
+
+Para probar en local, con Java y los simuladores de Firebase:
+
+```bash
+pnpm simuladores                              # inicio de sesión y base de datos
+GEMINI_API_KEY=... node ayuda/local.mjs       # pistas y panel en el puerto 8080
+AYUDA_URL=http://localhost:8080 pnpm dev
+```
+
+Para publicar, en un proyecto de Google Cloud sin facturación:
+
+1. Agregar Firebase al proyecto y activar el ingreso con Google y con GitHub. En los dominios autorizados va el del visor.
+2. Crear en Google Cloud un cliente de OAuth de tipo aplicación web para el panel, con la dirección del servicio de pistas como origen de JavaScript.
+3. Correr `scripts/preparar-cuentas.sh <proyecto del visor> <proyecto de las cuentas>`, que crea la base, publica las reglas y da acceso al servicio de pistas.
+4. Desplegar con `AYUDA_PROYECTO`, `AYUDA_FIREBASE_CLAVE` (la clave web de Firebase), `AYUDA_PANEL_CLIENTE` y `AYUDA_ADMIN` (el correo de quien administra).
 
 `scripts/desplegar.sh <proyecto>` publica los dos servicios en Cloud Run, con una instancia como máximo y el visor en una red sin salida a internet.

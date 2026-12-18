@@ -14,10 +14,57 @@ export interface Pista {
   archivo: string | null
   linea: number | null
   tema: string | null
+  id: string | null
+  quedan: number
+}
+
+export interface FirebaseConfig {
+  apiKey: string
+  authDomain: string
+  projectId: string
+  /** Solo en desarrollo: dirección del simulador de inicio de sesión. */
+  simulador?: string
+}
+
+/** Lo que ofrece el servicio de pistas. */
+export interface ServicioAyuda {
+  url: string
+  activa: boolean
+  firebase: FirebaseConfig | null
+  porInvitado: number
+  porPersona: number
+  empresas: string[]
+}
+
+export interface Perfil {
+  nombre: string
+  correo: string
+  desde: string
+  pistas: number
+  quedan: number
+}
+
+export type Proveedor = 'google' | 'github'
+
+export interface Cuenta {
+  disponible: boolean
+  perfil: Perfil | null
+  entrar: (proveedor: Proveedor) => Promise<void>
+  salir: () => Promise<void>
+  borrar: () => Promise<void>
+  /** Permiso para el servicio, o null si entra como invitado. */
+  permiso: () => Promise<string | null>
+  anotarQuedan: (quedan: number) => void
 }
 
 export type AyudaEstado =
   | { fase: 'lista' }
   | { fase: 'cargando' }
   | { fase: 'pista'; pista: Pista; nivel: number }
-  | { fase: 'falla'; mensaje: string }
+  | { fase: 'falla'; mensaje: string; motivo?: string }
+
+export interface ControlPista {
+  estado: AyudaEstado
+  pedir: () => Promise<void>
+  avanzar: () => void
+}

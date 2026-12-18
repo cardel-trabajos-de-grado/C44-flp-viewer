@@ -9,6 +9,10 @@ import ASTViewer from '../ast/ASTViewer'
 import ExpandablePanel from './ExpandablePanel'
 import ConsoleOutput from '../console/ConsoleOutput'
 import AyudaPanel from '../console/AyudaPanel'
+import AyudaBarra from '../cuenta/AyudaBarra'
+import IngresoModal from '../cuenta/IngresoModal'
+import CuentaModal from '../cuenta/CuentaModal'
+import PistasModal from '../cuenta/PistasModal'
 import EnvironmentPanel from '../environment/EnvironmentPanel'
 import GrammarModal from '../modals/GrammarModal'
 import WelcomeModal from '../modals/WelcomeModal'
@@ -16,18 +20,25 @@ import InitEnvModal from '../modals/InitEnvModal'
 import HelpDrawer from '../help/HelpDrawer'
 import { useProjectFiles } from '@/app/hooks/useProjectFiles'
 import { useRacketSession } from '@/app/hooks/useRacketSession'
-import { useAyudaUrl } from '@/app/hooks/useAyudaUrl'
+import { useServicioAyuda } from '@/app/hooks/useServicioAyuda'
+import { useCuenta } from '@/app/hooks/useCuenta'
+import { usePista } from '@/app/hooks/usePista'
 import type { PlaygroundLayoutProps, ExpandedPanel } from '@/app/types/props'
 import type { Example } from '@/app/types/examples'
 import type { GeneratedGrammarFiles } from '@/app/types/editor'
 
+const EXPRESION_CON_ERROR = 'let a = 3 +(a, 1)'
+
 export default function PlaygroundLayout({ examples, helpSections, glossaryTerms }: Readonly<PlaygroundLayoutProps>) {
   const projectFiles = useProjectFiles(examples)
   const session = useRacketSession()
-  const ayudaUrl = useAyudaUrl()
+  const servicio = useServicioAyuda()
+  const cuenta = useCuenta(servicio)
+  const pista = usePista(servicio, cuenta, session.falla, projectFiles.currentExampleId)
 
   const [grammarModalOpen, setGrammarModalOpen] = useState(false)
   const [initEnvModalOpen, setInitEnvModalOpen] = useState(false)
+  const [ventana, setVentana] = useState<'pistas' | 'cuenta' | null>(null)
   const [helpOpen, setHelpOpen] = useState(false)
   const [helpSectionId, setHelpSectionId] = useState<string>()
   const [expandedPanel, setExpandedPanel] = useState<ExpandedPanel>(null)
@@ -35,8 +46,17 @@ export default function PlaygroundLayout({ examples, helpSections, glossaryTerms
   const toggleExpand = (panel: Exclude<ExpandedPanel, null>) =>
     setExpandedPanel((current) => (current === panel ? null : panel))
 
-  const handleRun = () => {
-    void session.run(projectFiles.files.map((f) => ({ name: f.name, content: f.content })))
+  const handleRun = (expresion?: string) => {
+    void session.run(projectFiles.files.map((f) => ({ name: f.name, content: f.content })), expresion)
+  }
+
+  // La pista se ve en la consola y solo con la sesión abierta.
+  const hayError = session.falla !== null && session.sessionActive && !session.running && session.pendingSteps === 0
+
+  const probarConError = () => {
+    setVentana(null)
+    session.start()
+    handleRun(EXPRESION_CON_ERROR)
   }
 
   const openFile = (name: string) => {
@@ -74,6 +94,14 @@ export default function PlaygroundLayout({ examples, helpSections, glossaryTerms
         running={session.sessionActive}
         stepMode={session.stepMode}
         onStepModeToggle={session.toggleStepMode}
+        ayuda={servicio && (
+          <AyudaBarra
+            hayError={hayError}
+            cuenta={cuenta}
+            onPista={() => (hayError ? void pista.pedir() : setVentana('pistas'))}
+            onCuenta={() => setVentana('cuenta')}
+          />
+        )}
       />
 
       <div className="flex-1 overflow-hidden">
@@ -122,20 +150,22 @@ export default function PlaygroundLayout({ examples, helpSections, glossaryTerms
               logs={session.logs}
               inputValue={session.testInput}
               onInputChange={session.setTestInput}
-              onSubmit={handleRun}
+              onSubmit={() => handleRun()}
               running={session.running}
               sessionActive={session.sessionActive}
               onClear={session.clear}
               pendingSteps={session.pendingSteps}
               onNextStep={session.nextStep}
-              ayuda={ayudaUrl && session.falla && (
+              ayuda={servicio && session.falla && (
                 <AyudaPanel
                   key={session.falla.id}
-                  url={ayudaUrl}
-                  falla={session.falla}
+                  servicio={servicio}
+                  control={pista}
+                  cuenta={cuenta}
                   sections={helpSections}
                   onOpenFile={openFile}
                   onOpenHelp={openHelp}
+                  onEntrar={() => setVentana('cuenta')}
                 />
               )}
             />
@@ -170,6 +200,13 @@ export default function PlaygroundLayout({ examples, helpSections, glossaryTerms
         initialSectionId={helpSectionId}
         onLoadExample={handleExampleSelect}
       />
+
+      {servicio && ventana === 'pistas' && (
+        <PistasModal servicio={servicio} onProbar={probarConError} onClose={() => setVentana(null)} />
+      )}
+      {servicio && ventana === 'cuenta' && (cuenta.perfil
+        ? <CuentaModal perfil={cuenta.perfil} salir={cuenta.salir} borrar={cuenta.borrar} onClose={() => setVentana(null)} />
+        : <IngresoModal servicio={servicio} entrar={cuenta.entrar} onClose={() => setVentana(null)} />)}
 
       <WelcomeModal />
     </div>

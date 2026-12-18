@@ -1,7 +1,8 @@
 # Se construye desde la raíz: docker build -f ayuda/Dockerfile -t flp-ayuda .
 FROM node:25-alpine
 WORKDIR /app
-COPY ayuda/*.mjs ./ayuda/
+COPY ayuda/*.mjs ayuda/panel.html ayuda/panel.js ./ayuda/
+RUN rm ayuda/local.mjs ayuda/evaluar.mjs
 COPY app/content/help ./app/content/help
 ENV NODE_ENV=production PORT=8080
 USER node

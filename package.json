@@ -11,10 +11,12 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "simuladores": "pnpm dlx firebase-tools@14 emulators:start --project demo-flp --only auth,firestore"
   },
   "dependencies": {
     "@monaco-editor/react": "^4.7.0",
+    "firebase": "13.5.1",
     "gray-matter": "^4.0.3",
     "jszip": "^3.10.1",
     "next": "16.2.6",

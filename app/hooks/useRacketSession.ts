@@ -58,9 +58,9 @@ export function useRacketSession() {
     finishWithLastStep(steps)
   }, [stepMode, showStep, finishWithLastStep])
 
-  const run = useCallback(async (files: EditorFileLike[]) => {
+  const run = useCallback(async (files: EditorFileLike[], expresion = testInput) => {
     if (running) return
-    const expr = testInput.trim()
+    const expr = expresion.trim()
     if (!expr) {
       addLog('Escribe una expresión primero.', 'info')
       return

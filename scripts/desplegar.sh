@@ -2,6 +2,8 @@
 # Despliega el visor y el servicio de pistas en Cloud Run con gasto acotado.
 # Antes de la primera vez: un presupuesto con tope de gasto (spend cap) para Cloud Run en el proyecto.
 # Uso: GEMINI_API_KEY=... GROQ_API_KEY=... scripts/desplegar.sh <proyecto> [región]
+# Con cuentas, además: AYUDA_PROYECTO, AYUDA_FIREBASE_CLAVE, AYUDA_PANEL_CLIENTE y AYUDA_ADMIN (ver README).
+# Sin ellas solo hay invitados y los cupos se pierden cuando el servicio se apaga.
 # La clave de Google debe ser de un proyecto sin facturación, y la de Groq de una cuenta gratuita.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -44,7 +46,7 @@ preparar() {
   fi
   gcloud artifacts repositories set-cleanup-policies "$servicio" --location "$region" --project "$proyecto" \
     --policy "$temporal/politica.json" --no-dry-run
-  # Cuenta sin ningún rol: ninguno de los dos servicios necesita nada de Google Cloud.
+  # Cuenta sin ningún rol en este proyecto. La de las pistas solo entra a la base del proyecto de cuentas.
   if ! gcloud iam service-accounts describe "$cuenta" --project "$proyecto" >/dev/null 2>&1; then
     gcloud iam service-accounts create "$servicio" --project "$proyecto" --display-name "$servicio, sin roles"
   fi
@@ -61,6 +63,10 @@ docker logout "https://$registro"
 AYUDA_ORIGEN: "$url_visor"
 GEMINI_API_KEY: "$GEMINI_API_KEY"
 GROQ_API_KEY: "${GROQ_API_KEY:-}"
+AYUDA_PROYECTO: "${AYUDA_PROYECTO:-}"
+AYUDA_FIREBASE_CLAVE: "${AYUDA_FIREBASE_CLAVE:-}"
+AYUDA_PANEL_CLIENTE: "${AYUDA_PANEL_CLIENTE:-}"
+AYUDA_ADMIN: "${AYUDA_ADMIN:-}"
 YAML
 )
 comunes=(--project "$proyecto" --region "$region" --allow-unauthenticated --cpu 1 --min-instances 0 --max-instances 1 --max 1 --cpu-throttling)
@@ -74,3 +80,4 @@ gcloud run deploy flp-viewer "${comunes[@]}" --image "$registro/$proyecto/flp-vi
   --set-env-vars "AYUDA_URL=$url_ayuda,RACKET_MAX_CONCURRENCY=2"
 echo "Visor:  $url_visor"
 echo "Pistas: $url_ayuda"
+[ -z "${AYUDA_PANEL_CLIENTE:-}" ] || echo "Panel:  $url_ayuda/panel"

@@ -7,7 +7,8 @@ import { leerCadena, preguntar } from '../modelo.mjs'
 
 const ORIGEN = 'https://visor.example'
 const temas = cargarTemas('app/content/help')
-const consulta = { archivos: [{ nombre: 'main.rkt', contenido: '(define f\n  (extend-env ids vals env))' }], expresion: '(f 1)', error: "expected a ')'" }
+const invitado = 'navegador-1'
+const consulta = { invitado, archivos: [{ nombre: 'main.rkt', contenido: '(define f\n  (extend-env ids vals env))' }], expresion: '(f 1)', error: "expected a ')'" }
 const buena = { origen: 'interprete', pregunta: '¿Qué recibe `f`?', concepto: 'Es un marco.', lugar: 'Mira `(extend-env ids vals env)`.', archivo: 'main.rkt', linea: 2, tema: 'ambientes' }
 const modelos = [{ nombre: 'uno' }, { nombre: 'dos' }]
 
@@ -28,7 +29,7 @@ describe('servidor', () => {
     const r = await pedir(consulta)
     expect(r.status).toBe(200)
     expect(r.headers.get('access-control-allow-origin')).toBe(ORIGEN)
-    expect(await r.json()).toEqual({ ...buena, origen: undefined })
+    expect(await r.json()).toEqual({ ...buena, origen: undefined, id: null, quedan: 2 })
   })
 
   it('moves to the next model when one fails or gives code away', async () => {

@@ -1,44 +1,58 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
-import type { AyudaEstado } from '@/app/types/ayuda'
+import { useEffect, useRef } from 'react'
 import type { AyudaPanelProps } from '@/app/types/props'
-import { pedirPista } from '@/app/services/ayuda'
 
 const boton = 'px-2 py-1 rounded border border-[#3c3c3c] text-zinc-300 hover:text-white hover:bg-white/5 transition-colors'
+const botonPrincipal = 'px-2.5 py-1 rounded bg-sky-700 hover:bg-sky-600 text-white font-medium transition-colors'
 
-export default function AyudaPanel({ url, falla, sections, onOpenFile, onOpenHelp }: Readonly<AyudaPanelProps>) {
-  const [estado, setEstado] = useState<AyudaEstado>({ fase: 'lista' })
+const restantes = (n: number) => (n === 1 ? 'Te queda 1 pista hoy.' : `Te quedan ${n} pistas hoy.`)
+
+export default function AyudaPanel({ servicio, control, cuenta, sections, onOpenFile, onOpenHelp, onEntrar }: Readonly<AyudaPanelProps>) {
+  const { estado, pedir, avanzar } = control
   const panelRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     panelRef.current?.scrollIntoView({ block: 'nearest' })
   }, [estado])
 
-  const pedir = async () => {
-    setEstado({ fase: 'cargando' })
-    try {
-      setEstado({ fase: 'pista', pista: await pedirPista(url, falla), nivel: 1 })
-    } catch (e) {
-      setEstado({ fase: 'falla', mensaje: (e as Error).message })
-    }
-  }
-
   if (estado.fase === 'cargando') {
     return <div ref={panelRef} role="status" className="pl-8 py-1 text-zinc-400 animate-pulse">Buscando una pista…</div>
   }
 
+  const puedeEntrar = cuenta.disponible && !cuenta.perfil
+
   if (estado.fase !== 'pista') {
+    const sinCupo = estado.fase === 'falla' && ['invitado', 'invitados', 'persona', 'dia', 'bloqueado', 'apagada'].includes(estado.motivo ?? '')
+    const empresas = servicio.empresas.join(' o a ')
     return (
-      <div ref={panelRef} className="pl-8 py-1 space-y-1 font-sans">
+      <div ref={panelRef} className="pl-8 py-1 space-y-1.5 font-sans">
         {estado.fase === 'falla' && <p role="alert" className="text-amber-400">{estado.mensaje}</p>}
-        <button type="button" onClick={pedir} className={boton}>
-          {estado.fase === 'falla' ? 'Intentar de nuevo' : 'Ayúdame a entender'}
-        </button>
-        <p className="text-[11px] text-zinc-400 max-w-prose">
-          La pista la escribe una IA y puede equivocarse. Se envían tu código sin comentarios, la expresión y el error a
-          Google o a Groq; Google puede usarlos para mejorar sus productos. No incluyas datos personales. Para mayores de 18 años.
-        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          {!sinCupo && (
+            <button type="button" onClick={pedir} className={botonPrincipal}>
+              {estado.fase === 'falla' ? 'Intentar de nuevo' : 'Ayúdame a entender'}
+            </button>
+          )}
+          {sinCupo && puedeEntrar && estado.motivo !== 'dia' && estado.motivo !== 'apagada' && (
+            <button type="button" onClick={onEntrar} className={botonPrincipal}>Entrar para pedir más</button>
+          )}
+          {!sinCupo && (
+            <span className="text-[11px] text-zinc-400">
+              {cuenta.perfil ? restantes(cuenta.perfil.quedan) : `Como invitado tienes ${servicio.porInvitado} al día.`}
+              {puedeEntrar && (
+                <>{' '}<button type="button" onClick={onEntrar} className="underline hover:text-zinc-200">Entra y tienes {servicio.porPersona}</button>.</>
+              )}
+            </span>
+          )}
+        </div>
+        {!sinCupo && (
+          <p className="text-[11px] text-zinc-400 max-w-prose">
+            La pista la escribe una IA y puede equivocarse. Se envían a {empresas} tu código sin comentarios, la expresión y
+            el error{servicio.empresas.includes('Google') && ', y Google puede usarlos para mejorar sus productos'}. No incluyas
+            datos personales. Para mayores de 18 años.
+          </p>
+        )}
       </div>
     )
   }
@@ -59,9 +73,9 @@ export default function AyudaPanel({ url, falla, sections, onOpenFile, onOpenHel
           <p className="text-zinc-200 leading-relaxed">{p.texto.replaceAll('`', '')}</p>
         </div>
       ))}
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         {nivel < pasos.length && (
-          <button type="button" className={boton} onClick={() => setEstado({ fase: 'pista', pista, nivel: nivel + 1 })}>
+          <button type="button" className={boton} onClick={avanzar}>
             {nivel === 1 ? 'Explícame el error' : 'Muéstrame dónde mirar'}
           </button>
         )}
@@ -73,6 +87,7 @@ export default function AyudaPanel({ url, falla, sections, onOpenFile, onOpenHel
         {nivel > 1 && tema && (
           <button type="button" className={boton} onClick={() => onOpenHelp(tema.id)}>Leer: {tema.title}</button>
         )}
+        <span className="text-[11px] text-zinc-400">{restantes(pista.quedan)}</span>
       </div>
     </section>
   )

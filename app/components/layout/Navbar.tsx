@@ -15,6 +15,7 @@ export default function Navbar({
   running,
   stepMode,
   onStepModeToggle,
+  ayuda,
 }: Readonly<NavbarProps>) {
   const [dropdownOpen, setDropdownOpen] = useState(false)
   const dropdownRef = useRef<HTMLDivElement>(null)
@@ -103,6 +104,8 @@ export default function Navbar({
       </button>
 
       <div className="flex-1" />
+
+      {ayuda}
 
       <button
         onClick={onHelpOpen}
