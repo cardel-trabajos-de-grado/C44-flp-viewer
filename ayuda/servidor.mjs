@@ -35,7 +35,7 @@ const PANEL = {
 }
 const SEGURIDAD_PANEL = {
   'Content-Security-Policy': [
-    "default-src 'none'", "script-src 'self' https://accounts.google.com/gsi/client", "style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style",
+    "default-src 'none'", 'img-src data:', "script-src 'self' https://accounts.google.com/gsi/client", "style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style",
     "connect-src 'self' https://accounts.google.com/gsi/", 'frame-src https://accounts.google.com/gsi/', "frame-ancestors 'none'", "base-uri 'none'", "form-action 'none'",
   ].join('; '),
   'Cross-Origin-Opener-Policy': 'same-origin-allow-popups',
