@@ -33,8 +33,8 @@ export default function PlaygroundLayout({ examples, helpSections, glossaryTerms
   const projectFiles = useProjectFiles(examples)
   const session = useRacketSession()
   const servicio = useServicioAyuda()
-  const cuenta = useCuenta(servicio)
-  const pista = usePista(servicio, cuenta, session.falla, projectFiles.currentExampleId)
+  const cuenta = useCuenta(servicio ?? null)
+  const pista = usePista(servicio ?? null, cuenta, session.falla, projectFiles.currentExampleId)
 
   const [grammarModalOpen, setGrammarModalOpen] = useState(false)
   const [initEnvModalOpen, setInitEnvModalOpen] = useState(false)
@@ -206,9 +206,9 @@ export default function PlaygroundLayout({ examples, helpSections, glossaryTerms
       )}
       {servicio && ventana === 'cuenta' && (cuenta.perfil
         ? <CuentaModal perfil={cuenta.perfil} salir={cuenta.salir} borrar={cuenta.borrar} onClose={() => setVentana(null)} />
-        : <IngresoModal servicio={servicio} entrar={cuenta.entrar} onClose={() => setVentana(null)} />)}
+        : <IngresoModal servicio={servicio} cuenta={cuenta} onClose={() => setVentana(null)} />)}
 
-      <WelcomeModal />
+      <WelcomeModal cuenta={servicio === undefined || servicio?.firebase ? cuenta : undefined} />
     </div>
   )
 }

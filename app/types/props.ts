@@ -7,7 +7,7 @@ import type { LogEntry } from './console'
 import type { HelpSection } from './help'
 import type { Example } from './examples'
 import type { GlossaryTerm } from './glossary'
-import type { ControlPista, Cuenta, Perfil, Proveedor, ServicioAyuda } from './ayuda'
+import type { ControlPista, Cuenta, Perfil, ServicioAyuda } from './ayuda'
 
 export interface EditorPanelProps {
   files: EditorFile[]
@@ -68,8 +68,19 @@ export interface DialogoProps {
 
 export interface IngresoModalProps {
   servicio: ServicioAyuda
-  entrar: (proveedor: Proveedor) => Promise<void>
+  cuenta: Cuenta
   onClose: () => void
+}
+
+export interface FormularioIngresoProps {
+  cuenta: Cuenta
+  onListo: () => void
+  onInvitado: () => void
+}
+
+export interface WelcomeModalProps {
+  /** Presente cuando el visor ofrece cuentas, o mientras se averigua. */
+  cuenta?: Cuenta
 }
 
 export interface CuentaModalProps {

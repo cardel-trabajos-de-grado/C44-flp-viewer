@@ -7,13 +7,14 @@ import { ayudaPermitida } from '@/app/lib/ayuda-region'
 
 // La dirección se pregunta al servidor y no se fija al compilar, para que la
 // misma imagen funcione con o sin el servicio de pistas.
-export function useServicioAyuda(): ServicioAyuda | null {
-  const [servicio, setServicio] = useState<ServicioAyuda | null>(null)
+// Es undefined mientras no se sabe.
+export function useServicioAyuda(): ServicioAyuda | null | undefined {
+  const [servicio, setServicio] = useState<ServicioAyuda | null>()
 
   useEffect(() => {
-    if (!ayudaPermitida(Intl.DateTimeFormat().resolvedOptions().timeZone)) return
     let vigente = true
-    void buscarServicio().then((s) => { if (vigente) setServicio(s) })
+    const permitida = ayudaPermitida(Intl.DateTimeFormat().resolvedOptions().timeZone)
+    void (permitida ? buscarServicio() : Promise.resolve(null)).then((s) => { if (vigente) setServicio(s) })
     return () => { vigente = false }
   }, [])
 

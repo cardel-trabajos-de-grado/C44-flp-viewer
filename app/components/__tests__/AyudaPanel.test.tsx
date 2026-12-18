@@ -195,7 +195,7 @@ describe('account windows', () => {
   it('asks for consent before signing in and explains a failure', async () => {
     const entrar = vi.fn().mockRejectedValueOnce({ code: 'auth/popup-blocked' }).mockResolvedValue(undefined)
     const onClose = vi.fn()
-    render(<IngresoModal servicio={servicio} entrar={entrar} onClose={onClose} />)
+    render(<IngresoModal servicio={servicio} cuenta={{ ...invitado, entrar }} onClose={onClose} />)
     expect(screen.getByRole('button', { name: 'Entrar con Google' })).toBeDisabled()
     await userEvent.click(screen.getByRole('checkbox'))
     await pulsar('Entrar con Google')
