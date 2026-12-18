@@ -62,6 +62,9 @@ Reglas:
 - archivo: si el origen es "expresion", siempre "consola". Si es "interprete", el archivo que tiene el defecto, no el que define lo que se usa mal.
 - linea: el número de la línea, tal como aparece al inicio del renglón, o 0 si no hay una línea concreta.`
 
+// Sin esto el modelo a veces escribe sin tildes: la regla general no le basta.
+const ORTOGRAFIA = 'en español con todas sus tildes: expresión, gramática, análisis, símbolo, línea, ¿qué?, ¿cómo?'
+
 export function armarPeticion(consulta, temas) {
   const numerar = (t) => t.split('\n').map((l, i) => `${i + 1}| ${l}`).filter((l) => !/^\d+\| \s*$/.test(l)).join('\n')
   const datos = [
@@ -69,7 +72,7 @@ export function armarPeticion(consulta, temas) {
     `--- expresión que se probó en la consola\n${consulta.expresion}`,
     `--- error\n${consulta.error}`,
   ].join('\n\n').replaceAll(/<\/?datos>/gi, '')
-  const texto = { type: 'STRING' }
+  const texto = { type: 'STRING', description: `Texto ${ORTOGRAFIA}` }
   const propiedades = {
     causa: texto,
     origen: { type: 'STRING', enum: ['expresion', 'interprete'] },
@@ -82,7 +85,7 @@ export function armarPeticion(consulta, temas) {
   }
   return {
     systemInstruction: { parts: [{ text: `${REGLAS}\n\nPáginas de ayuda:\n${temas.map((t) => `${t.id}: ${t.titulo}`).join('\n')}` }] },
-    contents: [{ role: 'user', parts: [{ text: `<datos>\n${datos}\n</datos>` }] }],
+    contents: [{ role: 'user', parts: [{ text: `<datos>\n${datos}\n</datos>\n\nEscribe todos los campos ${ORTOGRAFIA}` }] }],
     generationConfig: {
       temperature: 0.2,
       maxOutputTokens: 4000,
