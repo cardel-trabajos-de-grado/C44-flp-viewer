@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { almacenEnMemoria, almacenFirestore, credencialDeCloudRun } from '../almacen.mjs'
 import { claseDeError, crearCuentas } from '../cuentas.mjs'
 import { verificadorDelPanel, verificadorDePersonas } from '../identidad.mjs'
+import { armarAnalisis, resumir, revisarAnalisis } from '../analisis.mjs'
 import { cargarTemas } from '../pista.mjs'
 import { crearServidor } from '../servidor.mjs'
 
@@ -212,6 +213,21 @@ describe('servidor con cuentas', () => {
     expect((await ir('POST', '/panel/borrar', 'admin', { uid: '../x' })).codigo).toBe(400)
   })
 
+  it('analyses only for the administrator, with enough data and without names', async () => {
+    const cuentas = crearCuentas(almacenEnMemoria())
+    const preguntar = vi.fn(async () => ({ respuesta: { resumen: 'Todo es de una clase.', hallazgos: [{ observacion: 'Piden por variables.', datos: '10 pistas.' }], sugerencias: [] } }))
+    const ir = await levantar({ cuentas, preguntar, analista: { nombre: 'groq:x' } })
+    await cuentas.registrar(ana)
+    expect((await ir('POST', '/panel/analizar', 'ana', {})).codigo).toBe(403)
+    expect((await ir('POST', '/panel/analizar', 'admin', {})).codigo).toBe(409)
+    for (let i = 0; i < 10; i++) await cuentas.anotar(ana, { ejemplo: 'cierres', error: consulta.error, modelo: 'm' })
+    expect((await ir('POST', '/panel/analizar', 'admin', {})).datos).toMatchObject({ pistas: 10, personas: 1, hallazgos: [{ datos: '10 pistas.' }] })
+    const enviado = JSON.stringify(preguntar.mock.calls)
+    for (const dato of [ana.uid, ana.correo, '"Ana']) expect(enviado).not.toContain(dato)
+    cerrar()
+    expect((await (await levantar())('POST', '/panel/analizar', 'admin', {})).codigo).toBe(503)
+  })
+
   it('does not charge a hint that could not be written, and hides internal errors', async () => {
     const ir = await levantar({ preguntar: async () => { throw new Error('503') } })
     await ir('POST', '/cuenta', 'ana', { acepto: true })
@@ -249,5 +265,25 @@ describe('firestore', () => {
     t = 3_500_000
     await credencial()
     expect(fetch).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('analisis', () => {
+  const ahora = new Date('2026-12-18T20:00:00Z')
+  const fila = (uid: string, clase: string, paso = 1, fecha = '2026-12-18T15:00:00Z') => ({ id: 'x', uid, clase, paso, fecha, ejemplo: 'cierres' })
+  const pistas = [...Array(4)].map(() => fila('uid-secreto', 'sintaxis', 3)).concat(fila('otra', 'variable'), fila('vieja', 'otro', 1, '2026-10-01T00:00:00Z'))
+  const conteo = resumir(pistas, ahora)
+
+  it('counts recent hints without saying who asked', () => {
+    expect(conteo).toMatchObject({ pistas: 5, personas: 2, por_franja: [{ nombre: 'mañana', pistas: 5 }], personas_con_el_mismo_error_3_veces_o_mas: [{ nombre: 'sintaxis', personas: 1 }] })
+    expect(conteo.por_error[0]).toEqual({ nombre: 'sintaxis', pistas: 4, personas: 1, llegaron_al_ultimo_paso: 4 })
+    expect(JSON.stringify(armarAnalisis(conteo))).not.toContain('secreto')
+  })
+
+  it('drops what brings a number that is not in the counts', () => {
+    const bueno = { observacion: 'Domina la sintaxis.', datos: '4 de 5 pistas.' }
+    const r = revisarAnalisis({ resumen: 'El 80 % es sintaxis.', hallazgos: [bueno, { observacion: 'x', datos: '77 pistas' }], sugerencias: ['Repasar la gramática.', 'Dedicar 45 minutos.'] }, conteo)
+    expect(r).toEqual({ resumen: '', hallazgos: [bueno], sugerencias: ['Repasar la gramática.'] })
+    expect(revisarAnalisis(null, conteo)).toBeNull()
   })
 })

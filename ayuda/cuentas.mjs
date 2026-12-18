@@ -124,6 +124,7 @@ export function crearCuentas(almacen, { porInvitado = 3, invitados = 60, porPers
     },
     misPistas: (persona) => almacen.consultar('pistas', { donde: ['uid', persona.uid], limite: LOTE }),
 
+    ultimasPistas: () => almacen.consultar('pistas', { orden: 'fecha', limite: LOTE }),
     async resumen() {
       const [usuarios, pistas, dia, ajustes] = await Promise.all([
         almacen.consultar('usuarios', { limite: LOTE }),

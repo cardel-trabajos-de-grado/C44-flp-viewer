@@ -7,6 +7,7 @@ import { crearLimites } from './limites.mjs'
 import { leerCadena, preguntar as preguntarAlModelo } from './modelo.mjs'
 import { almacenEnMemoria, almacenFirestore, credencialDeCloudRun } from './almacen.mjs'
 import { crearCuentas } from './cuentas.mjs'
+import { armarAnalisis, MINIMO, resumir, revisarAnalisis } from './analisis.mjs'
 import { verificadorDelPanel, verificadorDePersonas } from './identidad.mjs'
 
 const MAX_CUERPO = 80_000
@@ -22,6 +23,7 @@ const MENSAJES = {
   apagada: 'Las pistas están apagadas en este momento.',
   sesion: 'Tu sesión venció. Entra de nuevo.',
 }
+const ESPERA_ANALISIS = 30_000
 const EMPRESAS = { google: 'Google', groq: 'Groq' }
 const ES_ID = /^[\w-]{8,64}$/
 const ES_EJEMPLO = /^[\w-]{1,60}$/
@@ -67,6 +69,7 @@ export function crearServidor({
   cuentas = crearCuentas(almacenEnMemoria()),
   acceso = null, // { firebase, verificarPersona }: sin esto solo hay invitados
   panel = null, // { cliente, verificar }: sin esto no hay panel
+  analista = null, // modelo que lee los conteos del panel
 }) {
   async function buscarPista(consulta) {
     const peticion = armarPeticion(consulta, temas)
@@ -144,12 +147,28 @@ export function crearServidor({
     return perfil ? [200, perfil] : negar(403, 'bloqueado')
   }
 
+  async function analizar() {
+    if (!analista) return [503, { mensaje: 'El análisis no está configurado.' }]
+    const conteo = resumir(await cuentas.ultimasPistas())
+    if (conteo.pistas < MINIMO) return [409, { mensaje: `Hacen falta al menos ${MINIMO} pistas con cuenta en los últimos ${conteo.dias} días. Van ${conteo.pistas}.` }]
+    try {
+      const { respuesta, ...uso } = await preguntar(analista, armarAnalisis(conteo), ESPERA_ANALISIS)
+      const analisis = revisarAnalisis(respuesta, conteo)
+      console.log(JSON.stringify({ analisis: analista.nombre, ...uso, sirve: analisis !== null }))
+      if (analisis) return [200, { ...analisis, pistas: conteo.pistas, personas: conteo.personas, dias: conteo.dias }]
+    } catch (e) {
+      console.log(JSON.stringify({ analisis: analista.nombre, falla: e.message }))
+    }
+    return [502, { mensaje: 'No se pudo hacer el análisis. Intenta de nuevo.' }]
+  }
+
   async function atenderPanel(req) {
     const ruta = `${req.method} ${req.url}`
     if (ruta === 'GET /panel/cliente') return [200, { cliente: panel.cliente }]
     if (!(await panel.verificar(permiso(req)))) return [403, { mensaje: 'Esta cuenta no administra el visor.' }]
-    if (ruta === 'GET /panel/datos') return [200, await cuentas.resumen()]
+    if (ruta === 'GET /panel/datos') return [200, { ...(await cuentas.resumen()), analisis: analista !== null }]
     if (req.method !== 'POST') return [404, { mensaje: 'No existe.' }]
+    if (ruta === 'POST /panel/analizar') return analizar()
     const { uid, bloqueado, activa } = (await leerCuerpo(req)) ?? {}
     if (ruta === 'POST /panel/activar' && typeof activa === 'boolean') await cuentas.activar(activa)
     else if (ruta === 'POST /panel/bloquear' && ES_ID.test(uid ?? '') && typeof bloqueado === 'boolean') await cuentas.bloquear(uid, bloqueado)
@@ -206,6 +225,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     acceso: proyecto && e.AYUDA_FIREBASE_CLAVE
       ? { firebase: { apiKey: e.AYUDA_FIREBASE_CLAVE, authDomain: `${proyecto}.firebaseapp.com`, projectId: proyecto }, verificarPersona: verificadorDePersonas(proyecto) }
       : null,
+    analista: leerCadena(e.AYUDA_ANALISTA ?? 'groq:openai/gpt-oss-120b')[0] ?? null,
     panel: e.AYUDA_PANEL_CLIENTE && e.AYUDA_ADMIN
       ? { cliente: e.AYUDA_PANEL_CLIENTE, verificar: verificadorDelPanel({ cliente: e.AYUDA_PANEL_CLIENTE, correo: e.AYUDA_ADMIN }) }
       : null,

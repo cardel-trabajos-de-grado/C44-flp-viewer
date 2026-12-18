@@ -59,6 +59,34 @@
   }
   const cifra = (n, texto) => crear('div', { className: 'cifra' }, crear('b', { textContent: n }), crear('span', { className: 'suave', textContent: texto }))
 
+  // Lo que cada persona repite. Se calcula aquí: el modelo no recibe quién es quién.
+  const seTraba = (pistas, uid) => {
+    const cuenta = new Map()
+    for (const p of pistas) if (p.uid === uid) cuenta.set(p.clase, (cuenta.get(p.clase) ?? 0) + 1)
+    const [clase, veces] = [...cuenta].toSorted((a, b) => b[1] - a[1])[0] ?? []
+    return veces >= 3 ? `${clase} (${veces})` : ''
+  }
+
+  const verAnalisis = (a) => crear('div', { className: 'analisis' },
+    crear('p', { textContent: a.resumen }),
+    crear('ul', {}, ...a.hallazgos.map((h) => crear('li', {}, h.observacion, crear('span', { className: 'suave', textContent: ` ${h.datos}` })))),
+    ...(a.sugerencias.length ? [crear('h3', { textContent: 'Para la próxima clase' }), crear('ul', {}, ...a.sugerencias.map((s) => crear('li', { textContent: s })))] : []),
+    crear('p', { className: 'suave', textContent: `Lo escribió una IA a partir de ${a.pistas} pistas de ${a.personas} personas en ${a.dias} días, y puede equivocarse. Recibió solo totales, sin nombres ni correos. Quien no pidió pistas no aparece.` }))
+
+  const analisis = () => {
+    const salida = crear('div', { ariaLive: 'polite' })
+    return crear('section', {}, crear('h2', { textContent: 'Qué está pasando' }),
+      boton('Analizar con IA', async () => {
+        avisar('')
+        salida.replaceChildren(crear('p', { className: 'suave', textContent: 'Leyendo los totales…' }))
+        try {
+          salida.replaceChildren(verAnalisis(await pedir('/panel/analizar', {})))
+        } catch (e) {
+          salida.replaceChildren(crear('p', { className: 'suave', textContent: e.message }))
+        }
+      }), salida)
+  }
+
   async function cargar(mensaje = '') {
     const d = await pedir('/panel/datos')
     const nombres = new Map(d.usuarios.map((u) => [u.id, u.nombre || u.correo]))
@@ -75,9 +103,10 @@
         cifra(`${d.hoy.total} / ${d.topes.total}`, 'pistas hoy'),
         cifra(`${d.hoy.invitados} / ${d.topes.invitados}`, 'de invitados hoy'),
         cifra(d.usuarios.filter((u) => u.correo).length, 'cuentas')),
+      ...(d.analisis ? [analisis()] : []),
       crear('h2', { textContent: 'Cuentas' }),
-      tabla(['Nombre', 'Correo', 'Entra con', 'Desde', 'Última vez', 'Pistas', ''], usuarios.map((u) => [
-        u.nombre || '(cuenta borrada)', u.correo, (u.proveedor ?? '').replace('.com', ''), fecha(u.desde), fecha(u.ultimo), u.pistas ?? 0,
+      tabla(['Nombre', 'Correo', 'Entra con', 'Desde', 'Última vez', 'Pistas', 'Se repite', ''], usuarios.map((u) => [
+        u.nombre || '(cuenta borrada)', u.correo, (u.proveedor ?? '').replace('.com', ''), fecha(u.desde), fecha(u.ultimo), u.pistas ?? 0, seTraba(d.pistas, u.id),
         crear('span', {}, boton(u.bloqueado ? 'Desbloquear' : 'Bloquear', async () => {
           await pedir('/panel/bloquear', { uid: u.id, bloqueado: !u.bloqueado })
           await cargar(u.bloqueado ? 'Cuenta desbloqueada.' : 'Cuenta bloqueada.')

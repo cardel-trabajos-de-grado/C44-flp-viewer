@@ -129,6 +129,7 @@ Las pistas las escribe un modelo de lenguaje desde un servicio aparte, en `ayuda
 | `ayuda/cuentas.mjs` | Cupos de invitados y de personas, registro de pistas, bloqueo y borrado |
 | `ayuda/almacen.mjs` | Firestore por su API REST, y un almacén en memoria para cuando no hay cuentas |
 | `ayuda/identidad.mjs` | Revisa la firma y el destinatario de los permisos de Firebase y de Google |
+| `ayuda/analisis.mjs` | Cuenta las pistas de los últimos 30 días y le pide a un modelo de Groq que lea esos totales |
 | `ayuda/panel.html`, `ayuda/panel.js` | Panel de administración, en `/panel` del servicio de pistas |
 | `ayuda/evaluar.mjs` | Pide pistas para 13 errores típicos, provocados en un intérprete del curso |
 
@@ -147,7 +148,7 @@ Un invitado tiene 3 pistas al día por navegador, y entre todos los invitados ha
 
 De cada cuenta se guarda el nombre, el correo, el primer y el último ingreso y, por cada pista, la fecha, el ejemplo, la clase de error y hasta qué paso se abrió. El código no se guarda. Cada persona acepta estas condiciones antes de entrar y puede borrar su cuenta desde el visor.
 
-El panel muestra las cuentas y su uso, bloquea, borra y apaga las pistas. Vive fuera del visor y usa un identificador de cliente de Google propio, de modo que un permiso tomado del visor no lo abre. El visor nunca recibe datos de otras personas y la base rechaza toda lectura desde el navegador (`firestore.rules`).
+El panel muestra las cuentas y su uso, bloquea, borra y apaga las pistas. Con `GROQ_API_KEY` ofrece además un análisis del grupo: el código hace los conteos, el modelo los interpreta sin recibir nombres, correos ni identificadores, y se descarta todo hallazgo con una cifra que no esté en los datos. Vive fuera del visor y usa un identificador de cliente de Google propio, de modo que un permiso tomado del visor no lo abre. El visor nunca recibe datos de otras personas y la base rechaza toda lectura desde el navegador (`firestore.rules`).
 
 Para probar en local, con Java y los simuladores de Firebase:
 

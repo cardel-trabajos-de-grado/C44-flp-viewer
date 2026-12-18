@@ -26,5 +26,6 @@ crearServidor({
     firebase: { apiKey: 'local', authDomain: `${proyecto}.firebaseapp.com`, projectId: proyecto, simulador: identidad },
     verificarPersona: async (token) => aPersona(JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString('utf8'))),
   },
+  analista: leerCadena('groq:openai/gpt-oss-120b')[0] ?? null,
   panel: { cliente: 'local', verificar: async (token) => token === 'local' },
 }).listen(8080, '127.0.0.1', () => console.log('Pistas y panel locales: http://localhost:8080/panel'))

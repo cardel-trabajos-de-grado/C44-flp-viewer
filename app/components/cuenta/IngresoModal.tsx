@@ -30,7 +30,7 @@ export default function IngresoModal({ servicio, entrar, onClose }: Readonly<Ing
       <p>Con una cuenta tienes {servicio.porPersona} pistas al día en lugar de {servicio.porInvitado}. El resto del visor funciona igual sin ella.</p>
       <div className="rounded-lg border border-[#3c3c3c] bg-[#252526] p-3 text-xs space-y-2">
         <p><strong className="text-zinc-100">Qué se guarda:</strong> tu nombre y tu correo, cuándo entras y, por cada pista, la fecha, el ejemplo, la clase de error y hasta qué paso la abriste. Tu código no se guarda.</p>
-        <p><strong className="text-zinc-100">Para qué:</strong> para repartir las pistas y saber qué errores cuestan más en el curso. No cuenta para la nota.</p>
+        <p><strong className="text-zinc-100">Para qué:</strong> para repartir las pistas y saber qué errores cuestan más en el curso. No cuenta para la nota. Una IA de Groq puede leer los totales del grupo, sin nombres ni correos.</p>
         <p><strong className="text-zinc-100">Quién lo ve:</strong> Carlos Andrés Delgado, que administra este visor. Los datos quedan en servidores de Google fuera de Colombia.</p>
         <p>Puedes ver tus datos y borrar la cuenta desde el menú con tu nombre.</p>
       </div>

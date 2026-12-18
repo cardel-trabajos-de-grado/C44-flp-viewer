@@ -7,6 +7,7 @@ const ESPERA_MS = 12_000
 
 const minusculas = (esquema) => {
   const salida = { ...esquema, type: esquema.type.toLowerCase() }
+  if (esquema.items) return { ...salida, items: minusculas(esquema.items) }
   if (!esquema.properties) return salida
   delete salida.propertyOrdering
   return {
@@ -46,7 +47,7 @@ const PROVEEDORES = {
         ],
         response_format: {
           type: 'json_schema',
-          json_schema: { name: 'pista', strict: true, schema: minusculas(peticion.generationConfig.responseSchema) },
+          json_schema: { name: 'respuesta', strict: true, schema: minusculas(peticion.generationConfig.responseSchema) },
         },
       },
     }),
@@ -70,13 +71,13 @@ export function leerCadena(texto = CADENA, entorno = process.env) {
   }).filter((m) => m.clave)
 }
 
-export async function preguntar({ modelo, proveedor, clave }, peticion) {
+export async function preguntar({ modelo, proveedor, clave }, peticion, espera = Number(process.env.AYUDA_ESPERA_MS) || ESPERA_MS) {
   const { url, cabeceras, cuerpo } = proveedor.armar(modelo, peticion, clave)
   const r = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...cabeceras },
     body: JSON.stringify(cuerpo),
-    signal: AbortSignal.timeout(Number(process.env.AYUDA_ESPERA_MS) || ESPERA_MS),
+    signal: AbortSignal.timeout(espera),
   })
   if (!r.ok) throw new Error(`${r.status} ${(await r.text()).replaceAll(/\s+/g, ' ').slice(0, 200)}`)
   const { texto, entrada, salida } = proveedor.leer(await r.json())
