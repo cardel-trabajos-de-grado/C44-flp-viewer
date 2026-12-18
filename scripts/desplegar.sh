@@ -63,7 +63,7 @@ GEMINI_API_KEY: "$GEMINI_API_KEY"
 GROQ_API_KEY: "${GROQ_API_KEY:-}"
 YAML
 )
-comunes=(--project "$proyecto" --region "$region" --allow-unauthenticated --cpu 1 --min-instances 0 --max-instances 1 --cpu-throttling)
+comunes=(--project "$proyecto" --region "$region" --allow-unauthenticated --cpu 1 --min-instances 0 --max-instances 1 --max 1 --cpu-throttling)
 gcloud run deploy flp-ayuda "${comunes[@]}" --image "$registro/$proyecto/flp-ayuda/app:$version" \
   --service-account "flp-ayuda@$proyecto.iam.gserviceaccount.com" \
   --memory 512Mi --concurrency 20 --timeout 45 --env-vars-file "$temporal/ayuda.yaml"

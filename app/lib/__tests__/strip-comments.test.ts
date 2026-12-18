@@ -23,6 +23,10 @@ describe('stripRacketComments', () => {
     expect(stripRacketComments(`${codigo} ; fuera`)).toBe(`${codigo} `)
   })
 
+  it('keeps a datum comment, which is code, and what follows it', () => {
+    expect(stripRacketComments('#;(foo\n bar) (baz) ; nota')).toBe('#;(foo\n bar) (baz) ')
+  })
+
   it('leaves no comment and the same lines in every example', () => {
     for (const file of loadExamples().flatMap((e) => e.files ?? [])) {
       const limpio = stripRacketComments(file.content)
@@ -35,6 +39,7 @@ describe('stripRacketComments', () => {
 describe('stripExpressionComments', () => {
   it('removes % comments outside strings', () => {
     expect(stripExpressionComments('print "100%" % Ana\n+(1, 2)')).toBe('print "100%" \n+(1, 2)')
+    expect(stripExpressionComments(String.raw`"a\"%b" % Ana`)).toBe(String.raw`"a\"%b"`)
   })
 })
 

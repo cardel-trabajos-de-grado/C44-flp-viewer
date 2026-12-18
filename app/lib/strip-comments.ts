@@ -1,6 +1,7 @@
 // Tramos de código Racket en los que un `;` o un `#|` no abre un comentario,
-// seguidos de los comentarios. El orden de las alternativas importa.
-const TOKENS = /"(?:\\[\s\S]|[^"\\])*"|#\\[\s\S]|;[^\n]*|#\||[^"#;]+|[\s\S]/g
+// seguidos de los comentarios. El orden de las alternativas importa. `#;` anula
+// el dato que sigue, que es código: se conserva.
+const TOKENS = /"(?:\\[\s\S]|[^"\\])*"|#\\[\s\S]|#;|;[^\n]*|#\||[^"#;]+|[\s\S]/g
 
 const soloSaltos = (texto: string) => texto.replaceAll(/[^\n]/g, '')
 
@@ -32,5 +33,5 @@ export function stripRacketComments(codigo: string): string {
 
 /** Quita los comentarios `%` de una expresión del lenguaje del curso. */
 export function stripExpressionComments(expresion: string): string {
-  return expresion.replaceAll(/"[^"\n]*"|%[^\n]*/g, (m) => (m.startsWith('%') ? '' : m)).trim()
+  return expresion.replaceAll(/"(?:\\.|[^"\\\n])*"|%[^\n]*/g, (m) => (m.startsWith('%') ? '' : m)).trim()
 }
