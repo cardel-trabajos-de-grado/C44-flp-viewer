@@ -17,6 +17,7 @@ export default function ConsoleOutput({
   onClear,
   pendingSteps,
   onNextStep,
+  ayuda,
 }: Readonly<ConsoleOutputProps>) {
   const scrollRef = useRef<HTMLDivElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
@@ -100,6 +101,8 @@ export default function ConsoleOutput({
             </button>
           </div>
         )}
+
+        {promptVisible && ayuda}
 
         {promptVisible && (
           <label className="flex gap-2 items-start">

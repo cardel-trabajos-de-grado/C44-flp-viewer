@@ -11,6 +11,12 @@ const execFileAsync = promisify(execFile)
 
 const RACKET_BIN = process.env.RACKET_BIN ?? 'racket'
 
+// El proceso corre código ajeno: recibe lo que Racket necesita y no el resto
+// de las variables del servidor.
+const RACKET_ENV = Object.fromEntries(
+  Object.entries(process.env).filter(([k]) => /^(PATH|HOME|LANG|LC_\w+|TMPDIR|PLT\w*)$/.test(k)),
+) as NodeJS.ProcessEnv
+
 const RKT_DIR = join(process.cwd(), 'app/api/run')
 const RUNNER_RKT      = readFileSync(join(RKT_DIR, '_runner.rkt'), 'utf8')
 const JSON_VALUE_RKT  = readFileSync(join(RKT_DIR, '_json-value.rkt'), 'utf8')
@@ -82,7 +88,7 @@ export async function POST(request: Request) {
       execFileAsync(RACKET_BIN, [...(compile ? ['-y'] : []), join(dir, '_runner.rkt'), testInput], {
         timeout: 15_000,
         signal: request.signal,
-        env: { ...process.env, PLTDISABLE_BROWSER_REDIRECT: '1' },
+        env: { ...RACKET_ENV, PLTDISABLE_BROWSER_REDIRECT: '1' },
       })
 
     const { stdout, stderr } = await withRunSlot(request.signal, async () => {

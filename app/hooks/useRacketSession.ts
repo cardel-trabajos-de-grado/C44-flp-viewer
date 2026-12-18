@@ -4,8 +4,9 @@ import { useState, useCallback, useRef } from 'react'
 import type { ASTNode } from '@/app/types/ast'
 import type { EnvFrame } from '@/app/types/environment'
 import type { EditorFileLike, StepResult } from '@/app/types/racket'
+import type { Falla } from '@/app/types/ayuda'
 import { runTrace } from '@/app/services/racket'
-import { classifyStepOutput } from '@/app/lib/step-format'
+import { classifyStepOutput, findError } from '@/app/lib/step-format'
 import { useConsoleLog } from './useConsoleLog'
 
 export function useRacketSession() {
@@ -18,6 +19,8 @@ export function useRacketSession() {
   const [sessionActive, setSessionActive] = useState(false)
   const [stepMode, setStepMode] = useState(false)
   const [pendingSteps, setPendingSteps] = useState<StepResult[]>([])
+
+  const [falla, setFalla] = useState<Falla | null>(null)
 
   const abortRef = useRef<AbortController | null>(null)
 
@@ -67,11 +70,14 @@ export function useRacketSession() {
     abortRef.current = controller
     setRunning(true)
     setPendingSteps([])
+    setFalla(null)
     addLog(expr, 'input')
     setTestInput('')
 
     try {
       const result = await runTrace(files, expr, controller.signal)
+      const error = findError(result)
+      if (error) setFalla({ id: crypto.randomUUID(), files, expression: expr, error })
 
       if (result.stderr) {
         result.stderr.split('\n').filter(Boolean).forEach((line) => addLog(line, 'error'))
@@ -99,6 +105,7 @@ export function useRacketSession() {
 
   const clear = useCallback(() => {
     clearLog()
+    setFalla(null)
     setAst(null)
     setFrames([])
   }, [clearLog])
@@ -114,12 +121,13 @@ export function useRacketSession() {
     setTestInput('')
     setAst(null)
     clearLog()
+    setFalla(null)
     setFrames([])
     setPendingSteps([])
   }, [clearLog])
 
   return {
-    logs, testInput, setTestInput, ast, frames,
+    logs, falla, testInput, setTestInput, ast, frames,
     running, sessionActive, stepMode, pendingSteps: pendingSteps.length,
     run, nextStep, start, stop, clear, toggleStepMode, resetForFileChange,
   }

@@ -101,6 +101,9 @@ export default function WelcomeModal() {
           <p className="text-center text-[10px] text-zinc-400 mt-1">
             Para explorar más, abre <span className="text-zinc-300">Ayuda</span> en la barra superior
           </p>
+          <p className="text-center text-[10px] text-zinc-400 mt-1">
+            Trabajo de grado de Jota Emilio López Ramírez y Esmeralda Rivas Guzmán
+          </p>
         </div>
       </div>
     </div>

@@ -8,7 +8,7 @@ import { filterSections } from '@/app/lib/help-search'
 import { mdComponents } from './MarkdownComponents'
 
 export default function HelpDrawer({
-  open, onClose, sections, examples, currentExampleId, onLoadExample,
+  open, onClose, sections, examples, currentExampleId, initialSectionId, onLoadExample,
 }: Readonly<HelpDrawerProps>) {
   const [activeId, setActiveId] = useState(sections[0]?.id ?? '')
   const [query, setQuery] = useState('')
@@ -24,6 +24,8 @@ export default function HelpDrawer({
   }, [open])
 
   useEffect(() => { if (!open) setQuery('') }, [open])
+
+  useEffect(() => { if (open && initialSectionId) setActiveId(initialSectionId) }, [open, initialSectionId])
 
   useEffect(() => {
     if (!query.trim()) return

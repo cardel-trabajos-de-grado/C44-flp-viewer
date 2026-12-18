@@ -27,10 +27,11 @@ ENV RACKET_BIN=/usr/bin/racket
 ENV PORT=3000
 ENV HOSTNAME=0.0.0.0
 
-COPY --chown=app:app --from=builder /app/.next/standalone ./
-COPY --chown=app:app --from=builder /app/.next/static ./.next/static
-COPY --chown=app:app --from=builder /app/examples ./examples
-COPY --chown=app:app --from=builder /app/app/api/run/_runner.rkt \
+# Los archivos quedan de root: el código que corre el visor no puede modificarlos.
+COPY --from=builder /app/.next/standalone ./
+COPY --from=builder /app/.next/static ./.next/static
+COPY --from=builder /app/examples ./examples
+COPY --from=builder /app/app/api/run/_runner.rkt \
                     /app/app/api/run/_json-value.rkt \
                     /app/app/api/run/_tracking.rkt \
                     /app/app/api/run/_tracking-assign.rkt \

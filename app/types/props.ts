@@ -7,6 +7,7 @@ import type { LogEntry } from './console'
 import type { HelpSection } from './help'
 import type { Example } from './examples'
 import type { GlossaryTerm } from './glossary'
+import type { Falla } from './ayuda'
 
 export interface EditorPanelProps {
   files: EditorFile[]
@@ -39,6 +40,15 @@ export interface ConsoleOutputProps {
   onClear: () => void
   pendingSteps: number
   onNextStep: () => void
+  ayuda?: ReactNode
+}
+
+export interface AyudaPanelProps {
+  url: string
+  falla: Falla
+  sections: HelpSection[]
+  onOpenFile: (name: string) => void
+  onOpenHelp: (sectionId: string) => void
 }
 
 export interface ExpandControls {
@@ -134,6 +144,7 @@ export interface HelpDrawerProps {
   sections: HelpSection[]
   examples: Example[]
   currentExampleId?: string
+  initialSectionId?: string
   onLoadExample: (example: Example) => void
 }
 

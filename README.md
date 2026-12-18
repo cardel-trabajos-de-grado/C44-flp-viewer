@@ -112,3 +112,29 @@ app/
   types/            → Tipos TypeScript compartidos
 examples/           → Plantillas de ejemplo (eopl-template, hola-mundo)
 ```
+
+---
+
+## Pistas para entender un error
+
+Cuando una ejecución termina en error, la consola ofrece el botón **Ayúdame a entender**. La pista se descubre en tres pasos: una pregunta, qué significa el mensaje y dónde mirar. No trae la solución ni código corregido.
+
+Las pistas las escribe un modelo de lenguaje desde un servicio aparte, en `ayuda/`. El visor corre el código de quien lo usa, así que las claves de los modelos nunca están en su contenedor.
+
+| Archivo | Qué hace |
+|---|---|
+| `ayuda/pista.mjs` | Instrucciones para el modelo y revisión de cada pista: descarta la que trae código nuevo o dice qué cambiar |
+| `ayuda/modelo.mjs` | Modelos con nivel gratuito, en orden: Gemini 3.1 Flash-Lite, GPT-OSS 120B en Groq y Gemini 3.5 Flash-Lite |
+| `ayuda/limites.mjs` | Consultas por minuto y por día para cada dirección, y total del día |
+| `ayuda/evaluar.mjs` | Pide pistas para 13 errores típicos, provocados en un intérprete del curso |
+
+El navegador quita los comentarios del código antes de enviarlo. El nivel gratuito de Gemini permite a Google usar lo enviado para mejorar sus productos, exige ser mayor de 18 años y no se puede ofrecer en la Unión Europea, el Reino Unido ni Suiza; el botón no aparece con una zona horaria europea.
+
+```bash
+GEMINI_API_KEY=... GROQ_API_KEY=... node ayuda/servidor.mjs   # puerto 8080
+AYUDA_URL=http://localhost:8080 pnpm dev
+```
+
+Sin `AYUDA_URL` el visor funciona igual y no muestra el botón. Así se apaga la ayuda durante un parcial.
+
+`scripts/desplegar.sh <proyecto>` publica los dos servicios en Cloud Run, con una instancia como máximo y el visor en una red sin salida a internet.
