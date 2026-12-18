@@ -121,6 +121,7 @@ describe('identidad', () => {
     const malos = [
       firmar(deFirebase, 'RS256', otra), firmar(deFirebase, 'none'), firmar({ ...deFirebase, exp: 1_799_999_999 }), firmar({ ...deFirebase, iat: 1_800_001_000 }),
       firmar({ ...deFirebase, aud: 'otro' }), firmar({ ...deFirebase, iss: 'https://otro' }), firmar({ ...deFirebase, sub: '../x' }), firmar({ ...deFirebase, sub: '' }),
+      firmar({ ...deFirebase, firebase: { sign_in_provider: 'password' } }), firmar({ ...deFirebase, firebase: undefined }),
       'a.b.c', 'nada', undefined,
     ]
     for (const malo of malos) expect(await verificar(malo)).toBeNull()

@@ -18,7 +18,16 @@ gcloud services enable firestore.googleapis.com identitytoolkit.googleapis.com f
 if ! gcloud firestore databases describe --database '(default)' --project "$cuentas" >/dev/null 2>&1; then
   gcloud firestore databases create --database '(default)' --location "$region" --type firestore-native --project "$cuentas"
 fi
-npx -y firebase-tools@14 deploy --only firestore:rules --project "$cuentas"
+# Publica firestore.rules: nadie lee ni escribe desde el navegador.
+api="https://firebaserules.googleapis.com/v1/projects/$cuentas"
+pedir() {
+  curl -sS --fail-with-body -H "Authorization: Bearer $(gcloud auth print-access-token)" -H "X-Goog-User-Project: $cuentas" \
+    -H 'Content-Type: application/json' "$@"
+}
+conjunto="$(jq -n --rawfile r firestore.rules '{source: {files: [{name: "firestore.rules", content: $r}]}}' | pedir -d @- "$api/rulesets" | jq -er .name)"
+version="$(jq -n --arg n "projects/$cuentas/releases/cloud.firestore" --arg c "$conjunto" '{name: $n, rulesetName: $c}')"
+pedir -d "$version" "$api/releases" >/dev/null 2>&1 ||
+  pedir -X PATCH -d "$(jq -n --argjson v "$version" '{release: $v}')" "$api/releases/cloud.firestore" >/dev/null
 # Lee y escribe la base, y borra cuentas cuando alguien lo pide.
 for rol in roles/datastore.user roles/firebaseauth.admin roles/serviceusage.serviceUsageConsumer; do
   gcloud projects add-iam-policy-binding "$cuentas" --member "serviceAccount:$servicio" --role "$rol" --condition None --format none

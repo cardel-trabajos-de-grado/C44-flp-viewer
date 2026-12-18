@@ -2,6 +2,7 @@ import { createPublicKey, verify } from 'node:crypto'
 
 const CLAVES_FIREBASE = 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com'
 const CLAVES_GOOGLE = 'https://www.googleapis.com/oauth2/v3/certs'
+const PROVEEDORES = ['google.com', 'github.com']
 const HOLGURA = 60
 
 const decodificar = (parte) => JSON.parse(Buffer.from(parte, 'base64url').toString('utf8'))
@@ -49,10 +50,13 @@ export const aPersona = (datos) => datos && {
   proveedor: datos.firebase?.sign_in_provider ?? '',
 }
 
-/** Quien pide una pista con su cuenta. */
+/** Quien pide una pista con su cuenta. Con correo y contraseña cualquiera fabricaría cuentas: no se aceptan. */
 export function verificadorDePersonas(proyecto, ahora) {
   const verificar = crearVerificador({ url: CLAVES_FIREBASE, emisores: [`https://securetoken.google.com/${proyecto}`], destinatario: proyecto }, ahora)
-  return async (token) => aPersona(await verificar(token))
+  return async (token) => {
+    const datos = await verificar(token)
+    return PROVEEDORES.includes(datos?.firebase?.sign_in_provider) ? aPersona(datos) : null
+  }
 }
 
 /**
