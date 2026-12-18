@@ -5,7 +5,9 @@ import AyudaPanel from '../console/AyudaPanel'
 import AyudaBarra from '../cuenta/AyudaBarra'
 import CuentaModal from '../cuenta/CuentaModal'
 import IngresoModal from '../cuenta/IngresoModal'
-import PistasModal from '../cuenta/PistasModal'
+import PedirPista from '../console/PedirPista'
+import PistasPanel from '../console/PistasPanel'
+import { usePanelPistas } from '@/app/hooks/usePanelPistas'
 import { useServicioAyuda } from '@/app/hooks/useServicioAyuda'
 import { useCuenta } from '@/app/hooks/useCuenta'
 import { usePista } from '@/app/hooks/usePista'
@@ -219,11 +221,21 @@ describe('account windows', () => {
   })
 
   it('offers an error to try and shows the account in the bar', async () => {
-    const onProbar = vi.fn()
-    render(<PistasModal servicio={servicio} onProbar={onProbar} onClose={vi.fn()} />)
+    const panel = {
+      servicio, cuenta: invitado, sections, control: { estado: { fase: 'lista' as const }, pedir: vi.fn(), avanzar: vi.fn() },
+      onOpenFile: vi.fn(), onOpenHelp: vi.fn(), onEntrar: vi.fn(), onProbar: vi.fn(), onClose: vi.fn(),
+    }
+    const vista = render(<PistasPanel {...panel} falla={null} />)
     await pulsar('Probar con un error')
-    expect(onProbar).toHaveBeenCalled()
-    const props = { hayError: true, onPista: vi.fn(), onCuenta: vi.fn() }
+    expect(panel.onProbar).toHaveBeenCalled()
+    vista.rerender(<PistasPanel {...panel} falla={falla} />)
+    expect(screen.getByText('No se encuentra w')).toBeInTheDocument()
+    await pulsar('Ayúdame a entender')
+    expect(panel.control.pedir).toHaveBeenCalled()
+    await pulsar('Cerrar las pistas')
+    expect(panel.onClose).toHaveBeenCalled()
+    vista.unmount()
+    const props = { abierto: true, hayError: true, onPista: vi.fn(), onCuenta: vi.fn() }
     const { rerender } = render(<AyudaBarra {...props} cuenta={invitado} />)
     await pulsar('Pista')
     await pulsar('Entrar')
@@ -231,5 +243,26 @@ describe('account windows', () => {
     await pulsar('Ana')
     expect(props.onPista).toHaveBeenCalledTimes(1)
     expect(props.onCuenta).toHaveBeenCalledTimes(2)
+  })
+
+  it('asks from the console and says what is sent', async () => {
+    const onPedir = vi.fn()
+    render(<PedirPista empresas={['Google']} onPedir={onPedir} />)
+    expect(screen.getByText(/Envía a Google tu código sin comentarios/)).toBeInTheDocument()
+    await pulsar('Ayúdame a entender')
+    expect(onPedir).toHaveBeenCalled()
+  })
+
+  it('remembers whether the panel is open', () => {
+    const ancho = window.innerWidth
+    window.innerWidth = 1400
+    const primera = renderHook(() => usePanelPistas())
+    expect(primera.result.current[0]).toBe(true)
+    act(() => primera.result.current[1](false))
+    expect(renderHook(() => usePanelPistas()).result.current[0]).toBe(false)
+    localStorage.setItem('flp-panel-pistas', 'abierto')
+    window.innerWidth = 600
+    expect(renderHook(() => usePanelPistas()).result.current[0]).toBe(false)
+    window.innerWidth = ancho
   })
 })

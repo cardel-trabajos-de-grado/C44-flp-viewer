@@ -17,7 +17,7 @@ export default function AyudaPanel({ servicio, control, cuenta, sections, onOpen
   }, [estado])
 
   if (estado.fase === 'cargando') {
-    return <div ref={panelRef} role="status" className="pl-8 py-1 text-zinc-400 animate-pulse">Buscando una pista…</div>
+    return <div ref={panelRef} role="status" className="text-zinc-400 animate-pulse">Buscando una pista…</div>
   }
 
   const puedeEntrar = cuenta.disponible && !cuenta.perfil
@@ -26,7 +26,7 @@ export default function AyudaPanel({ servicio, control, cuenta, sections, onOpen
     const sinCupo = estado.fase === 'falla' && ['invitado', 'invitados', 'persona', 'dia', 'bloqueado', 'apagada'].includes(estado.motivo ?? '')
     const empresas = servicio.empresas.join(' o a ')
     return (
-      <div ref={panelRef} className="pl-8 py-1 space-y-1.5 font-sans">
+      <div ref={panelRef} className="space-y-2">
         {estado.fase === 'falla' && <p role="alert" className="text-amber-400">{estado.mensaje}</p>}
         <div className="flex flex-wrap items-center gap-2">
           {!sinCupo && (
@@ -47,7 +47,7 @@ export default function AyudaPanel({ servicio, control, cuenta, sections, onOpen
           )}
         </div>
         {!sinCupo && (
-          <p className="text-[11px] text-zinc-400 max-w-prose">
+          <p className="text-[11px] text-zinc-400">
             La pista la escribe una IA y puede equivocarse. Se envían a {empresas} tu código sin comentarios, la expresión y
             el error{servicio.empresas.includes('Google') && ', y Google puede usarlos para mejorar sus productos'}. No incluyas
             datos personales. Para mayores de 18 años.
@@ -66,7 +66,7 @@ export default function AyudaPanel({ servicio, control, cuenta, sections, onOpen
   ]
 
   return (
-    <section ref={panelRef} aria-label="Pista" aria-live="polite" className="ml-8 my-1 p-3 space-y-2 rounded border border-[#3c3c3c] bg-[#252526] font-sans max-w-prose">
+    <section ref={panelRef} aria-label="Pista" aria-live="polite" className="p-3 space-y-3 rounded border border-[#3c3c3c] bg-[#252526]">
       {pasos.slice(0, nivel).map((p) => (
         <div key={p.titulo}>
           <h3 className="text-[11px] font-semibold text-sky-300">{p.titulo}</h3>

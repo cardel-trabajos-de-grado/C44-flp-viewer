@@ -8,11 +8,11 @@ import EditorPanel from '../editor/EditorPanel'
 import ASTViewer from '../ast/ASTViewer'
 import ExpandablePanel from './ExpandablePanel'
 import ConsoleOutput from '../console/ConsoleOutput'
-import AyudaPanel from '../console/AyudaPanel'
+import PedirPista from '../console/PedirPista'
+import PistasPanel from '../console/PistasPanel'
 import AyudaBarra from '../cuenta/AyudaBarra'
 import IngresoModal from '../cuenta/IngresoModal'
 import CuentaModal from '../cuenta/CuentaModal'
-import PistasModal from '../cuenta/PistasModal'
 import EnvironmentPanel from '../environment/EnvironmentPanel'
 import GrammarModal from '../modals/GrammarModal'
 import WelcomeModal from '../modals/WelcomeModal'
@@ -23,6 +23,7 @@ import { useRacketSession } from '@/app/hooks/useRacketSession'
 import { useServicioAyuda } from '@/app/hooks/useServicioAyuda'
 import { useCuenta } from '@/app/hooks/useCuenta'
 import { usePista } from '@/app/hooks/usePista'
+import { usePanelPistas } from '@/app/hooks/usePanelPistas'
 import type { PlaygroundLayoutProps, ExpandedPanel } from '@/app/types/props'
 import type { Example } from '@/app/types/examples'
 import type { GeneratedGrammarFiles } from '@/app/types/editor'
@@ -38,7 +39,8 @@ export default function PlaygroundLayout({ examples, helpSections, glossaryTerms
 
   const [grammarModalOpen, setGrammarModalOpen] = useState(false)
   const [initEnvModalOpen, setInitEnvModalOpen] = useState(false)
-  const [ventana, setVentana] = useState<'pistas' | 'cuenta' | null>(null)
+  const [cuentaAbierta, setCuentaAbierta] = useState(false)
+  const [pistasAbiertas, setPistasAbiertas] = usePanelPistas()
   const [helpOpen, setHelpOpen] = useState(false)
   const [helpSectionId, setHelpSectionId] = useState<string>()
   const [expandedPanel, setExpandedPanel] = useState<ExpandedPanel>(null)
@@ -53,8 +55,12 @@ export default function PlaygroundLayout({ examples, helpSections, glossaryTerms
   // La pista se ve en la consola y solo con la sesión abierta.
   const hayError = session.falla !== null && session.sessionActive && !session.running && session.pendingSteps === 0
 
+  const pedirPista = () => {
+    setPistasAbiertas(true)
+    void pista.pedir()
+  }
+
   const probarConError = () => {
-    setVentana(null)
     session.start()
     handleRun(EXPRESION_CON_ERROR)
   }
@@ -98,13 +104,15 @@ export default function PlaygroundLayout({ examples, helpSections, glossaryTerms
           <AyudaBarra
             hayError={hayError}
             cuenta={cuenta}
-            onPista={() => (hayError ? void pista.pedir() : setVentana('pistas'))}
-            onCuenta={() => setVentana('cuenta')}
+            abierto={pistasAbiertas}
+            onPista={() => (hayError && pista.estado.fase !== 'pista' ? pedirPista() : setPistasAbiertas(!pistasAbiertas))}
+            onCuenta={() => setCuentaAbierta(true)}
           />
         )}
       />
 
-      <div className="flex-1 overflow-hidden">
+      <div className="flex-1 overflow-hidden flex">
+        <div className="flex-1 min-w-0">
         <Group orientation="vertical" style={{ height: '100%' }}>
           <Panel id="top-row" defaultSize={65} minSize={30}>
             <Group orientation="horizontal" style={{ height: '100%' }}>
@@ -156,21 +164,27 @@ export default function PlaygroundLayout({ examples, helpSections, glossaryTerms
               onClear={session.clear}
               pendingSteps={session.pendingSteps}
               onNextStep={session.nextStep}
-              ayuda={servicio && session.falla && (
-                <AyudaPanel
-                  key={session.falla.id}
-                  servicio={servicio}
-                  control={pista}
-                  cuenta={cuenta}
-                  sections={helpSections}
-                  onOpenFile={openFile}
-                  onOpenHelp={openHelp}
-                  onEntrar={() => setVentana('cuenta')}
-                />
+              ayuda={servicio && session.falla && pista.estado.fase === 'lista' && (
+                <PedirPista empresas={servicio.empresas} onPedir={pedirPista} />
               )}
             />
           </Panel>
         </Group>
+        </div>
+        {servicio && pistasAbiertas && (
+          <PistasPanel
+            servicio={servicio}
+            falla={hayError ? session.falla : null}
+            control={pista}
+            cuenta={cuenta}
+            sections={helpSections}
+            onOpenFile={openFile}
+            onOpenHelp={openHelp}
+            onEntrar={() => setCuentaAbierta(true)}
+            onProbar={probarConError}
+            onClose={() => setPistasAbiertas(false)}
+          />
+        )}
       </div>
 
       {grammarModalOpen && (
@@ -201,12 +215,9 @@ export default function PlaygroundLayout({ examples, helpSections, glossaryTerms
         onLoadExample={handleExampleSelect}
       />
 
-      {servicio && ventana === 'pistas' && (
-        <PistasModal servicio={servicio} onProbar={probarConError} onClose={() => setVentana(null)} />
-      )}
-      {servicio && ventana === 'cuenta' && (cuenta.perfil
-        ? <CuentaModal perfil={cuenta.perfil} salir={cuenta.salir} borrar={cuenta.borrar} onClose={() => setVentana(null)} />
-        : <IngresoModal servicio={servicio} cuenta={cuenta} onClose={() => setVentana(null)} />)}
+      {servicio && cuentaAbierta && (cuenta.perfil
+        ? <CuentaModal perfil={cuenta.perfil} salir={cuenta.salir} borrar={cuenta.borrar} onClose={() => setCuentaAbierta(false)} />
+        : <IngresoModal servicio={servicio} cuenta={cuenta} onClose={() => setCuentaAbierta(false)} />)}
 
       <WelcomeModal cuenta={servicio === undefined || servicio?.firebase ? cuenta : undefined} />
     </div>

@@ -117,7 +117,7 @@ examples/           → Plantillas de ejemplo (eopl-template, hola-mundo)
 
 ## Pistas para entender un error
 
-Cuando una ejecución termina en error, la consola ofrece el botón **Ayúdame a entender**. La pista se descubre en tres pasos: una pregunta, qué significa el mensaje y dónde mirar. No trae la solución ni código corregido.
+Cuando una ejecución termina en error, la consola ofrece el botón **Ayúdame a entender**. La pista sale en un panel a la derecha, que se abre y se cierra con **Pista**, y se descubre en tres pasos: una pregunta, qué significa el mensaje y dónde mirar. No trae la solución ni código corregido.
 
 Las pistas las escribe un modelo de lenguaje desde un servicio aparte, en `ayuda/`. El visor corre el código de quien lo usa, así que las claves de los modelos nunca están en su contenedor.
 

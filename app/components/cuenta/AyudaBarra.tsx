@@ -3,13 +3,14 @@
 import type { AyudaBarraProps } from '@/app/types/props'
 
 /** Pistas y cuenta en la barra superior. */
-export default function AyudaBarra({ hayError, cuenta, onPista, onCuenta }: Readonly<AyudaBarraProps>) {
+export default function AyudaBarra({ hayError, abierto, cuenta, onPista, onCuenta }: Readonly<AyudaBarraProps>) {
   return (
     <>
       <button
         type="button"
         onClick={onPista}
-        title={hayError ? 'Pide una pista para el último error' : 'Cómo funcionan las pistas'}
+        title={hayError ? 'Pide una pista para el último error' : 'Muestra u oculta el panel de pistas'}
+        aria-expanded={abierto}
         className={`flex items-center gap-1.5 text-xs px-2.5 py-1 rounded transition-colors ${
           hayError ? 'bg-sky-700 hover:bg-sky-600 text-white font-medium' : 'text-zinc-400 hover:text-white hover:bg-white/10'
         }`}
