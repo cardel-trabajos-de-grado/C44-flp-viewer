@@ -1,5 +1,9 @@
 # FLP Viewer
 
+Trabajo de grado de Jota Emilio López Ramírez y Esmeralda Rivas Guzmán, Universidad del Valle, sede Tuluá, 2026. Dirigido por Carlos Andrés Delgado Saavedra.
+
+**Versión en línea:** https://flp-viewer-818127856033.us-central1.run.app/
+
 [![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=Esmeralda-RG_flp-viewer&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=Esmeralda-RG_flp-viewer)
 [![Coverage](https://sonarcloud.io/api/project_badges/measure?project=Esmeralda-RG_flp-viewer&metric=coverage)](https://sonarcloud.io/summary/new_code?id=Esmeralda-RG_flp-viewer)
 
