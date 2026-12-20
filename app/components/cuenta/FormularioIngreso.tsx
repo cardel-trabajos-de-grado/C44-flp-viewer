@@ -33,11 +33,12 @@ export default function FormularioIngreso({ cuenta, onListo, onInvitado }: Reado
         <p><strong className="text-zinc-100">Qué se guarda:</strong> tu nombre y tu correo, cuándo entras y, por cada pista, la fecha, el ejemplo, la clase de error y hasta qué paso la abriste. Tu código y lo que preguntas sobre el curso no se guardan.</p>
         <p><strong className="text-zinc-100">Para qué:</strong> para repartir las consultas y saber qué errores cuestan más en el curso. No cuenta para la nota. Una IA de Groq puede leer los totales del grupo, sin nombres ni correos.</p>
         <p><strong className="text-zinc-100">Quién lo ve:</strong> Carlos Andrés Delgado, que administra este visor. Los datos quedan en servidores de Google fuera de Colombia.</p>
-        <p>Puedes ver tus datos y borrar la cuenta desde el menú con tu nombre.</p>
+        <p><strong className="text-zinc-100">Tus derechos:</strong> conocer, actualizar y corregir tus datos, y retirar el consentimiento. Puedes verlos y borrar la cuenta desde el menú con tu nombre.</p>
+        <p>Las pistas y el chat son para mayores de 18 años.</p>
       </div>
       <label className="flex gap-2 items-start text-xs">
         <input type="checkbox" className="mt-0.5" checked={acepto} onChange={(e) => setAcepto(e.target.checked)} />
-        <span>Soy mayor de 18 años y autorizo el uso de estos datos para lo que se describe aquí.</span>
+        <span>Doy mi consentimiento para el tratamiento de mis datos personales como se describe aquí, según la Ley 1581 de 2012 de Colombia.</span>
       </label>
       {error && <p role="alert" className="text-amber-400 text-xs">{error}</p>}
       <div className="space-y-2">
