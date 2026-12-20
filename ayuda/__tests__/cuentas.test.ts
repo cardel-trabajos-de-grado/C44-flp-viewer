@@ -193,7 +193,7 @@ describe('servidor con cuentas', () => {
       expect((await ir('POST', '/panel/activar', quien, { activa: false })).codigo).toBe(403)
     }
     const pagina = await ir('GET', '/panel')
-    expect(pagina.datos).toContain('Panel de FLP Viewer')
+    expect(pagina.datos).toContain('Panel de FLP Assistant')
     expect(pagina.cabeceras.get('access-control-allow-origin')).toBeNull()
     expect(pagina.cabeceras.get('content-security-policy')).toContain("frame-ancestors 'none'")
     cerrar()

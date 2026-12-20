@@ -2,7 +2,7 @@ export function generateUtilsRkt(): string {
   return `#lang racket
 
 ;;; ============================================================
-;;; utils.rkt — Utilidades generadas por FLP Viewer
+;;; utils.rkt — Utilidades generadas por FLP Assistant
 ;;; Universidad del Valle — Intérprete Educativo
 ;;; ============================================================
 

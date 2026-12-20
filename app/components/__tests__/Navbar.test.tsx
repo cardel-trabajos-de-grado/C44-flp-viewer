@@ -30,7 +30,7 @@ function makeProps(overrides = {}) {
 describe('Navbar', () => {
   it('renders the app title', () => {
     render(<Navbar {...makeProps()} />)
-    expect(screen.getByText('FLP Viewer')).toBeInTheDocument()
+    expect(screen.getByText('FLP Assistant')).toBeInTheDocument()
   })
 
   it('shows "▶ Ejecutar" when not running', () => {

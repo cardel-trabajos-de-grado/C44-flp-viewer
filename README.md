@@ -1,4 +1,8 @@
-# FLP Viewer
+# FLP Assistant
+
+**En línea:** https://flp-assistant-818127856033.us-central1.run.app
+
+Une dos trabajos de grado dirigidos por Carlos Andrés Delgado Saavedra en la Universidad del Valle, sede Tuluá: FLP Viewer, de Jota Emilio López Ramírez y Esmeralda Rivas Guzmán, y el material de FLP Chat, de Juan Camilo Henao Gallego. El repositorio conserva el nombre del visor.
 
 [![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=Esmeralda-RG_flp-viewer&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=Esmeralda-RG_flp-viewer)
 [![Coverage](https://sonarcloud.io/api/project_badges/measure?project=Esmeralda-RG_flp-viewer&metric=coverage)](https://sonarcloud.io/summary/new_code?id=Esmeralda-RG_flp-viewer)
@@ -184,4 +188,4 @@ Para publicar, en un proyecto de Google Cloud sin facturación:
 3. Correr `scripts/preparar-cuentas.sh <proyecto del visor> <proyecto de las cuentas>`, que crea la base, publica las reglas y da acceso al servicio de pistas.
 4. Desplegar con `AYUDA_PROYECTO`, `AYUDA_FIREBASE_CLAVE` (la clave web de Firebase), `AYUDA_PANEL_CLIENTE` y `AYUDA_ADMIN` (el correo de quien administra).
 
-`scripts/desplegar.sh <proyecto>` publica los dos servicios en Cloud Run, con una instancia como máximo y el visor en una red sin salida a internet.
+`scripts/desplegar.sh <proyecto>` publica los dos servicios en Cloud Run, con una instancia como máximo y el visor en una red sin salida a internet. El visor es el servicio `flp-assistant`; `flp-viewer`, su nombre anterior, solo redirige a la dirección nueva.

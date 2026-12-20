@@ -105,7 +105,7 @@ describe('HelpDrawer', () => {
   it('calls onClose when clicking the close button', async () => {
     const onClose = vi.fn()
     render(<HelpDrawer {...makeProps({ onClose })} />)
-    const header = screen.getByText('Ayuda — EOPL / FLP Viewer').parentElement!
+    const header = screen.getByText('Ayuda — EOPL / FLP Assistant').parentElement!
     await userEvent.click(within(header).getByRole('button', { name: 'Cerrar ayuda' }))
     expect(onClose).toHaveBeenCalledOnce()
   })

@@ -63,7 +63,7 @@ export default function HelpDrawer({
         }}
       >
         <div className="flex items-center gap-3 px-4 py-3 bg-[#252526] border-b border-[#3c3c3c] shrink-0">
-          <span className="text-sm font-semibold text-zinc-200">Ayuda — EOPL / FLP Viewer</span>
+          <span className="text-sm font-semibold text-zinc-200">Ayuda — EOPL / FLP Assistant</span>
           <button
             type="button"
             onClick={onClose}

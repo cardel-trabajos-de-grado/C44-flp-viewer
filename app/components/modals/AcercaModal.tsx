@@ -43,9 +43,9 @@ function Trabajo({ nombre, aporte, titulo, autores, enlaces, color }: Readonly<t
 /** Quiénes hicieron la aplicación. Lo del chat sale solo si el servicio lo ofrece. */
 export default function AcercaModal({ conAyuda, conChat, onClose }: Readonly<AcercaModalProps>) {
   return (
-    <Dialogo titulo="Acerca de FLP Viewer" onClose={onClose}>
+    <Dialogo titulo="Acerca de FLP Assistant" onClose={onClose}>
       <p className="text-xs leading-relaxed">
-        Aplicación para aprender cómo funciona un intérprete, hecha en Ingeniería de Sistemas de la Universidad del Valle, sede Tuluá.
+        Aplicación para aprender cómo funciona un intérprete. {conChat ? 'Une dos trabajos' : 'Parte de un trabajo'} de grado de Ingeniería de Sistemas de la Universidad del Valle, sede Tuluá.
       </p>
       <Trabajo {...VISOR} />
       {conChat && <Trabajo {...CHAT} />}

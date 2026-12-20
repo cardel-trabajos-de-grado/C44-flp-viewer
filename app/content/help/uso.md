@@ -1,14 +1,14 @@
 ---
 id: uso
 icon: "🚀"
-title: "Cómo usar FLP Viewer"
+title: "Cómo usar FLP Assistant"
 order: 1
 relatedExample: hola-mundo
 ---
 
-# Cómo usar FLP Viewer
+# Cómo usar FLP Assistant
 
-FLP Viewer es un playground para escribir y explorar intérpretes en Racket/EOPL. Cada concepto del curso tiene un **ejemplo** (código mínimo ejecutable) y una **ayuda** (esta guía) que lo explica.
+FLP Assistant es un playground para escribir y explorar intérpretes en Racket/EOPL. Cada concepto del curso tiene un **ejemplo** (código mínimo ejecutable) y una **ayuda** (esta guía) que lo explica.
 
 > Desde la biblioteca para dar tus primeros pasos.
 
@@ -33,7 +33,7 @@ Resultado: `hola mundo`. En el panel **AST** verás cómo ese texto se convirti�
 
 ## Cómo funciona
 
-Todo intérprete en FLP Viewer hace dos cosas:
+Todo intérprete en FLP Assistant hace dos cosas:
 
 1. **Parsear** — `grammar.rkt` describe la sintaxis; SLLGEN convierte el texto en un AST.
 2. **Evaluar** — `eval-expression` (en `main.rkt`) recorre ese AST y produce un valor.

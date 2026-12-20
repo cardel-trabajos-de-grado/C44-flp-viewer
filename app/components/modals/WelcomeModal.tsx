@@ -27,7 +27,7 @@ export default function WelcomeModal({ cuenta }: Readonly<WelcomeModalProps>) {
         <div className="px-6 pt-6 pb-5 border-b border-[#3c3c3c]">
           <div className="flex items-center mb-4">
             <div>
-              <h2 className="text-base font-semibold text-zinc-100 leading-tight">Bienvenido a FLP Viewer</h2>
+              <h2 className="text-base font-semibold text-zinc-100 leading-tight">Bienvenido a FLP Assistant</h2>
               <p className="text-xs text-zinc-400 mt-0.5">Intérprete Educativo · Universidad del Valle</p>
             </div>
           </div>
@@ -123,7 +123,7 @@ export default function WelcomeModal({ cuenta }: Readonly<WelcomeModalProps>) {
             Para explorar más, abre <span className="text-zinc-300">Ayuda</span> en la barra superior
           </p>
           <p className="text-center text-[10px] text-zinc-400 mt-1">
-            Trabajo de grado de Jota Emilio López Ramírez y Esmeralda Rivas Guzmán
+            Basado en el trabajo de grado de Jota Emilio López Ramírez y Esmeralda Rivas Guzmán. Los demás créditos están en <span className="text-zinc-300">Acerca de</span>
           </p>
         </div>
         </div>

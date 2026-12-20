@@ -1,7 +1,7 @@
 #lang racket
 
 ;; Funciones utilitarias para el intérprete EOPL
-;; Generado por FLP Viewer — Universidad del Valle
+;; Generado por FLP Assistant — Universidad del Valle
 
 (provide to-decimal from-decimal convert-string operation-numerical array-slice is-number?)
 

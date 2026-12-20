@@ -199,7 +199,7 @@ export function generateGrammarRkt(ast: GrammarAST, lexInput: string): string {
 
   return `#lang eopl
 ;;; ============================================================
-;;; grammar.rkt — Utilidades generadas por FLP Viewer
+;;; grammar.rkt — Utilidades generadas por FLP Assistant
 ;;; Universidad del Valle — Intérprete Educativo
 ;;; ============================================================
 

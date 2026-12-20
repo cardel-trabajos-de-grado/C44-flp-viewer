@@ -14,7 +14,7 @@ region="${2:-us-central1}"
 version="$(git rev-parse --short HEAD)"
 numero="$(gcloud projects describe "$proyecto" --format='value(projectNumber)')"
 registro="$region-docker.pkg.dev"
-url_visor="https://flp-viewer-$numero.$region.run.app"
+url_visor="https://flp-assistant-$numero.$region.run.app"
 url_ayuda="https://flp-ayuda-$numero.$region.run.app"
 temporal="$(mktemp -d)"
 trap 'rm -rf "$temporal"' EXIT
@@ -40,7 +40,7 @@ cat > "$temporal/politica.json" <<'JSON'
  {"name": "ultima", "action": {"type": "Keep"}, "mostRecentVersions": {"keepCount": 1}}]
 JSON
 preparar() {
-  local servicio="$1" dockerfile="$2" cuenta="$1@$proyecto.iam.gserviceaccount.com"
+  local servicio="$1" dockerfile="$2" cuenta="$3@$proyecto.iam.gserviceaccount.com"
   if ! gcloud artifacts repositories describe "$servicio" --location "$region" --project "$proyecto" >/dev/null 2>&1; then
     gcloud artifacts repositories create "$servicio" --repository-format docker --location "$region" --project "$proyecto"
   fi
@@ -48,14 +48,15 @@ preparar() {
     --policy "$temporal/politica.json" --no-dry-run
   # Cuenta sin ningún rol en este proyecto. La de las pistas solo entra a la base del proyecto de cuentas.
   if ! gcloud iam service-accounts describe "$cuenta" --project "$proyecto" >/dev/null 2>&1; then
-    gcloud iam service-accounts create "$servicio" --project "$proyecto" --display-name "$servicio, sin roles"
+    gcloud iam service-accounts create "$3" --project "$proyecto" --display-name "$3, sin roles"
   fi
   docker build --provenance=false -f "$dockerfile" -t "$registro/$proyecto/$servicio/app:$version" .
   docker push "$registro/$proyecto/$servicio/app:$version"
 }
 gcloud auth print-access-token | docker login -u oauth2accesstoken --password-stdin "https://$registro"
-preparar flp-viewer Dockerfile
-preparar flp-ayuda ayuda/Dockerfile
+# El visor se publica como flp-assistant y conserva el repositorio de imágenes de su nombre anterior.
+preparar flp-viewer Dockerfile flp-assistant
+preparar flp-ayuda ayuda/Dockerfile flp-ayuda
 docker logout "https://$registro"
 
 # Las claves van en un archivo temporal para que no queden en la lista de procesos.
@@ -75,8 +76,8 @@ comunes=(--project "$proyecto" --region "$region" --allow-unauthenticated --cpu 
 gcloud run deploy flp-ayuda "${comunes[@]}" --image "$registro/$proyecto/flp-ayuda/app:$version" \
   --service-account "flp-ayuda@$proyecto.iam.gserviceaccount.com" \
   --memory 512Mi --concurrency 20 --timeout 45 --env-vars-file "$temporal/ayuda.yaml"
-gcloud run deploy flp-viewer "${comunes[@]}" --image "$registro/$proyecto/flp-viewer/app:$version" \
-  --service-account "flp-viewer@$proyecto.iam.gserviceaccount.com" \
+gcloud run deploy flp-assistant "${comunes[@]}" --image "$registro/$proyecto/flp-viewer/app:$version" \
+  --service-account "flp-assistant@$proyecto.iam.gserviceaccount.com" \
   --memory 1Gi --concurrency 20 --timeout 60 \
   --network flp-cerrada --subnet flp-cerrada --vpc-egress all-traffic \
   --set-env-vars "AYUDA_URL=$url_ayuda,RACKET_MAX_CONCURRENCY=2"

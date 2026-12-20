@@ -7,7 +7,7 @@ import type { Cuenta } from '@/app/types/ayuda'
 describe('WelcomeModal', () => {
   it('renders the modal by default', () => {
     render(<WelcomeModal />)
-    expect(screen.getByText('Bienvenido a FLP Viewer')).toBeInTheDocument()
+    expect(screen.getByText('Bienvenido a FLP Assistant')).toBeInTheDocument()
   })
 
   it('renders the three how-to steps', () => {
@@ -20,13 +20,13 @@ describe('WelcomeModal', () => {
   it('closes when clicking the "¡Empezar!" button', async () => {
     render(<WelcomeModal />)
     await userEvent.click(screen.getByRole('button', { name: '¡Empezar!' }))
-    expect(screen.queryByText('Bienvenido a FLP Viewer')).not.toBeInTheDocument()
+    expect(screen.queryByText('Bienvenido a FLP Assistant')).not.toBeInTheDocument()
   })
 
   it('closes when clicking the backdrop', async () => {
     render(<WelcomeModal />)
     await userEvent.click(screen.getByRole('button', { name: 'Cerrar modal' }))
-    expect(screen.queryByText('Bienvenido a FLP Viewer')).not.toBeInTheDocument()
+    expect(screen.queryByText('Bienvenido a FLP Assistant')).not.toBeInTheDocument()
   })
 
   it('shows the subtitle with university name', () => {
@@ -37,7 +37,7 @@ describe('WelcomeModal', () => {
   describe('with accounts', () => {
     const cuenta: Cuenta = { disponible: true, perfil: null, entrar: vi.fn(), salir: vi.fn(), borrar: vi.fn(), permiso: async () => null, anotarQuedan: vi.fn() }
     const boton = (name: string) => screen.getByRole('button', { name })
-    const cerrado = () => expect(screen.queryByText('Bienvenido a FLP Viewer')).not.toBeInTheDocument()
+    const cerrado = () => expect(screen.queryByText('Bienvenido a FLP Assistant')).not.toBeInTheDocument()
 
     it('lets a guest in even before accounts load', async () => {
       render(<WelcomeModal cuenta={{ ...cuenta, disponible: false }} />)

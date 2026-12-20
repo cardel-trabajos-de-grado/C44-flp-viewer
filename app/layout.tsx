@@ -13,7 +13,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "FLP Viewer — Intérprete Educativo",
+  title: "FLP Assistant — Intérprete Educativo",
   description: "Playground educativo para Racket con visualización de AST",
 };
 
