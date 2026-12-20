@@ -93,14 +93,14 @@
     const usuarios = d.usuarios.toSorted((a, b) => String(b.ultimo ?? '').localeCompare(String(a.ultimo ?? '')))
     $('entrar').replaceChildren()
     $('acciones').replaceChildren(
-      boton(d.activa ? 'Apagar las pistas' : 'Encender las pistas', async () => {
+      boton(d.activa ? 'Apagar la ayuda con IA' : 'Encender la ayuda con IA', async () => {
         await pedir('/panel/activar', { activa: !d.activa })
         await cargar(d.activa ? 'Pistas apagadas.' : 'Pistas encendidas.')
       }), ' ', boton('Actualizar', () => cargar()))
     $('contenido').replaceChildren(
       crear('div', { className: 'cifras' },
-        cifra(d.activa ? 'Encendidas' : 'Apagadas', 'pistas'),
-        cifra(`${d.hoy.total} / ${d.topes.total}`, 'pistas hoy'),
+        cifra(d.activa ? 'Encendida' : 'Apagada', 'ayuda con IA'),
+        cifra(`${d.hoy.total} / ${d.topes.total}`, 'consultas hoy'),
         cifra(`${d.hoy.invitados} / ${d.topes.invitados}`, 'de invitados hoy'),
         cifra(d.usuarios.filter((u) => u.correo).length, 'cuentas')),
       ...(d.analisis ? [analisis()] : []),

@@ -66,7 +66,7 @@ describe('AyudaPanel', () => {
     const props = montar()
     await pulsar('Ayúdame a entender')
     expect(await screen.findByText('¿Qué liga w?')).toBeInTheDocument()
-    expect(screen.getByText('Te queda 1 pista hoy.')).toBeInTheDocument()
+    expect(screen.getByText('Te queda 1 consulta hoy.')).toBeInTheDocument()
     expect(screen.queryByText(pista.concepto)).not.toBeInTheDocument()
     await pulsar('Explícame el error')
     expect(screen.getByText(pista.concepto)).toBeInTheDocument()
@@ -84,7 +84,7 @@ describe('AyudaPanel', () => {
     responder({ ...pista, id: 'pista-01', quedan: 11 })
     const cuenta = { ...invitado, perfil, permiso: async () => 'token', anotarQuedan: vi.fn() }
     montar(cuenta)
-    expect(screen.getByText('Te quedan 12 pistas hoy.')).toBeInTheDocument()
+    expect(screen.getByText('Te quedan 12 consultas hoy.')).toBeInTheDocument()
     await pulsar('Ayúdame a entender')
     expect(peticion().init?.headers).toMatchObject({ Authorization: 'Bearer token' })
     expect(peticion().cuerpo).toMatchObject({ ejemplo: 'cierres' })
@@ -224,6 +224,7 @@ describe('account windows', () => {
     const panel = {
       servicio, cuenta: invitado, sections, control: { estado: { fase: 'lista' as const }, pedir: vi.fn(), avanzar: vi.fn() },
       onOpenFile: vi.fn(), onOpenHelp: vi.fn(), onEntrar: vi.fn(), onProbar: vi.fn(), onClose: vi.fn(),
+      vista: 'pista' as const, onVista: vi.fn(), pregunta: { hechas: [], ocupado: false, preguntar: vi.fn(), limpiar: vi.fn() },
     }
     const vista = render(<PistasPanel {...panel} falla={null} />)
     await pulsar('Probar con un error')
@@ -232,7 +233,7 @@ describe('account windows', () => {
     expect(screen.getByText('No se encuentra w')).toBeInTheDocument()
     await pulsar('Ayúdame a entender')
     expect(panel.control.pedir).toHaveBeenCalled()
-    await pulsar('Cerrar las pistas')
+    await pulsar('Cerrar la ayuda')
     expect(panel.onClose).toHaveBeenCalled()
     vista.unmount()
     const props = { abierto: true, hayError: true, onPista: vi.fn(), onCuenta: vi.fn() }

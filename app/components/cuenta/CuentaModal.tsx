@@ -29,9 +29,9 @@ export default function CuentaModal({ perfil, salir, borrar, onClose }: Readonly
         <dt className="text-zinc-400">Correo</dt><dd className="break-all">{perfil.correo || 'Sin correo'}</dd>
         <dt className="text-zinc-400">Desde</dt><dd>{new Date(perfil.desde).toLocaleDateString('es-CO', { dateStyle: 'long' })}</dd>
         <dt className="text-zinc-400">Pistas pedidas</dt><dd>{perfil.pistas}</dd>
-        <dt className="text-zinc-400">Quedan hoy</dt><dd>{perfil.quedan}</dd>
+        <dt className="text-zinc-400">Consultas que quedan hoy</dt><dd>{perfil.quedan}</dd>
       </dl>
-      <p className="text-xs text-zinc-400">De cada pista se guarda la fecha, el ejemplo, la clase de error y hasta qué paso la abriste.</p>
+      <p className="text-xs text-zinc-400">De cada pista se guarda la fecha, el ejemplo, la clase de error y hasta qué paso la abriste. Las preguntas sobre el curso no se guardan.</p>
       {error && <p role="alert" className="text-amber-400 text-xs">{error}</p>}
       <div className="flex flex-wrap gap-2 text-xs">
         <button type="button" className={boton} disabled={ocupado} onClick={() => hacer(salir)}>Salir</button>

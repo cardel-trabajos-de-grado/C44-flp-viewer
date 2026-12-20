@@ -115,6 +115,24 @@ examples/           → Plantillas de ejemplo (eopl-template, hola-mundo)
 
 ---
 
+## Preguntas sobre el curso
+
+La pestaña **Preguntar** del panel derecho es un chat sobre los temas del curso. Une el visor con [FLP Chat](https://github.com/cardel-trabajos-de-grado/C24-flp-chat-web), el trabajo de grado de Juan Camilo Henao Gallego, de donde vienen los 1118 fragmentos de videos, notas, presentaciones y código, sus vectores y las reglas del asistente.
+
+El servicio de `ayuda/` recibe la pregunta en `POST /pregunta`, busca los cinco fragmentos más cercanos y se los pasa a un modelo. Recuerda los dos intercambios anteriores, que el navegador manda con cada pregunta. La respuesta enlaza sus fuentes y avisa cuando no sale del material.
+
+| Orden | Modelo | Empresa |
+|---|---|---|
+| 1 | Gemini 3.1 Flash-Lite | Google |
+| 2 | GPT-OSS 120B | Groq |
+| 3 | Gemini 3.5 Flash-Lite | Google |
+
+Si un modelo agota su cupo gratuito, tarda más de 12 segundos o falla, responde el siguiente. El orden se cambia con `AYUDA_MODELOS_CHAT`. Cuando alguien pide el código de una tarea, se descarta toda respuesta que traiga un bloque de código.
+
+Las preguntas gastan del mismo cupo diario que las pistas y no se guardan. El botón del panel de administración apaga las dos cosas.
+
+---
+
 ## Pistas para entender un error
 
 Cuando una ejecución termina en error, la consola ofrece el botón **Ayúdame a entender**. La pista sale en un panel a la derecha, que se abre y se cierra con **Pista**, y se descubre en tres pasos: una pregunta, qué significa el mensaje y dónde mirar. No trae la solución ni código corregido.
@@ -125,6 +143,7 @@ Las pistas las escribe un modelo de lenguaje desde un servicio aparte, en `ayuda
 |---|---|
 | `ayuda/pista.mjs` | Instrucciones para el modelo y revisión de cada pista: descarta la que trae código nuevo o dice qué cambiar |
 | `ayuda/modelo.mjs` | Modelos con nivel gratuito, en orden: Gemini 3.1 Flash-Lite, GPT-OSS 120B en Groq y Gemini 3.5 Flash-Lite |
+| `ayuda/material.mjs`, `ayuda/buscador.mjs` | Preguntas sobre el curso: búsqueda en el material, instrucciones y revisión de la respuesta |
 | `ayuda/limites.mjs` | Consultas por minuto y por día para cada dirección, y total del día |
 | `ayuda/cuentas.mjs` | Cupos de invitados y de personas, registro de pistas, bloqueo y borrado |
 | `ayuda/almacen.mjs` | Firestore por su API REST, y un almacén en memoria para cuando no hay cuentas |
@@ -144,7 +163,7 @@ Sin `AYUDA_URL` el visor funciona igual y no muestra el botón. Así se apaga la
 
 ### Cuentas
 
-Un invitado tiene 3 pistas al día por navegador, y entre todos los invitados hay 60. Quien entra con Google o GitHub tiene 30. El total diario es de 400.
+Un invitado tiene 3 consultas al día, entre pistas y preguntas, por navegador, y entre todos los invitados hay 60. Quien entra con Google o GitHub tiene 30. El total diario es de 400.
 
 De cada cuenta se guarda el nombre, el correo, el primer y el último ingreso y, por cada pista, la fecha, el ejemplo, la clase de error y hasta qué paso se abrió. El código no se guarda. Cada persona acepta estas condiciones antes de entrar y puede borrar su cuenta desde el visor.
 

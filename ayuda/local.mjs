@@ -4,7 +4,8 @@
 import { almacenFirestore } from './almacen.mjs'
 import { crearCuentas } from './cuentas.mjs'
 import { aPersona } from './identidad.mjs'
-import { leerCadena } from './modelo.mjs'
+import { cargarMaterial } from './material.mjs'
+import { CADENA, leerCadena } from './modelo.mjs'
 import { cargarTemas } from './pista.mjs'
 import { crearServidor } from './servidor.mjs'
 
@@ -21,6 +22,7 @@ crearServidor({
   origen: process.env.AYUDA_ORIGEN ?? 'http://localhost:3000',
   temas: cargarTemas('app/content/help'),
   modelos: leerCadena(process.env.AYUDA_MODELOS),
+  material: { buscar: cargarMaterial('ayuda/material'), modelos: leerCadena(process.env.AYUDA_MODELOS_CHAT || CADENA) },
   cuentas: crearCuentas(almacen),
   acceso: {
     firebase: { apiKey: 'local', authDomain: `${proyecto}.firebaseapp.com`, projectId: proyecto, simulador: identidad },

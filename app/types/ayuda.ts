@@ -34,7 +34,34 @@ export interface ServicioAyuda {
   porInvitado: number
   porPersona: number
   empresas: string[]
+  /** Preguntas sobre el curso. Null si el servicio no las ofrece. */
+  material?: { empresas: string[] } | null
 }
+
+export interface RespuestaMaterial {
+  respuesta: string
+  enMaterial: boolean
+  fuentes: { id: number; tipo: string; titulo: string; tema: string; url: string | null }[]
+  empresa: string | null
+  quedan: number
+}
+
+export interface PreguntaHecha {
+  id: string
+  pregunta: string
+  respuesta?: RespuestaMaterial
+  falla?: { mensaje: string; motivo?: string }
+}
+
+export interface ControlPregunta {
+  hechas: PreguntaHecha[]
+  ocupado: boolean
+  preguntar: (texto: string) => Promise<void>
+  /** Empieza otra conversación. */
+  limpiar: () => void
+}
+
+export type VistaAyuda = 'pista' | 'preguntar'
 
 export interface Perfil {
   nombre: string

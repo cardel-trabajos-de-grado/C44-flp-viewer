@@ -3,8 +3,9 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { armarPeticion, cargarTemas, leerConsulta, revisarPista } from './pista.mjs'
+import { armarPregunta, cargarMaterial, leerPregunta, leerTurnos, revisarRespuesta } from './material.mjs'
 import { crearLimites } from './limites.mjs'
-import { leerCadena, preguntar as preguntarAlModelo } from './modelo.mjs'
+import { CADENA, leerCadena, preguntar as preguntarAlModelo } from './modelo.mjs'
 import { almacenEnMemoria, almacenFirestore, credencialDeCloudRun } from './almacen.mjs'
 import { crearCuentas } from './cuentas.mjs'
 import { armarAnalisis, MINIMO, resumir, revisarAnalisis } from './analisis.mjs'
@@ -13,18 +14,21 @@ import { verificadorDelPanel, verificadorDePersonas } from './identidad.mjs'
 const MAX_CUERPO = 80_000
 const MENSAJES = {
   espera: 'Hay muchas consultas en este momento. Intenta de nuevo en un minuto.',
-  dia: 'Se acabaron las pistas de hoy. La ayuda de la barra superior sigue disponible.',
+  dia: 'Se acabaron las consultas a la IA de hoy. La ayuda de la barra superior sigue disponible.',
   falla: 'No pude armar una pista para este error. Intenta de nuevo o abre la ayuda.',
-  invitado: 'Ya usaste tus pistas de hoy como invitado. Con una cuenta tienes más.',
-  invitados: 'Se acabaron por hoy las pistas para invitados. Con una cuenta puedes seguir.',
-  persona: 'Ya usaste tus pistas de hoy. Mañana tienes más; la ayuda de la barra superior sigue disponible.',
-  bloqueado: 'Tu cuenta no puede pedir pistas. Habla con tu docente.',
+  sinRespuesta: 'No pude responder esta pregunta. Intenta de nuevo o abre la ayuda.',
+  invitado: 'Ya usaste tus consultas de hoy como invitado. Con una cuenta tienes más.',
+  invitados: 'Se acabaron por hoy las consultas para invitados. Con una cuenta puedes seguir.',
+  persona: 'Ya usaste tus consultas de hoy. Mañana tienes más; la ayuda de la barra superior sigue disponible.',
+  bloqueado: 'Tu cuenta no puede hacer consultas. Habla con tu docente.',
   registro: 'Falta terminar tu registro. Cierra la sesión y entra de nuevo.',
-  apagada: 'Las pistas están apagadas en este momento.',
+  apagada: 'La ayuda con IA está apagada en este momento.',
   sesion: 'Tu sesión venció. Entra de nuevo.',
 }
 const ESPERA_ANALISIS = 30_000
 const EMPRESAS = { google: 'Google', groq: 'Groq' }
+const empresaDe = (modelo) => EMPRESAS[modelo.nombre.split(':')[0]]
+const empresas = (modelos) => [...new Set(modelos.map(empresaDe).filter(Boolean))]
 const ES_ID = /^[\w-]{8,64}$/
 const ES_EJEMPLO = /^[\w-]{1,60}$/
 
@@ -64,6 +68,7 @@ const permiso = (req) => /^Bearer (\S+)$/.exec(req.headers.authorization ?? '')?
 
 export function crearServidor({
   origen, temas, modelos,
+  material = null, // { buscar, modelos }: sin esto no hay preguntas sobre el curso
   limites = crearLimites(),
   preguntar = preguntarAlModelo,
   cuentas = crearCuentas(almacenEnMemoria()),
@@ -71,15 +76,15 @@ export function crearServidor({
   panel = null, // { cliente, verificar }: sin esto no hay panel
   analista = null, // modelo que lee los conteos del panel
 }) {
-  async function buscarPista(consulta) {
-    const peticion = armarPeticion(consulta, temas)
-    for (const modelo of modelos) {
-      const registro = { modelo: modelo.nombre }
+  // Prueba los modelos en orden hasta que uno dé algo que sirva.
+  async function consultar(tipo, cadena, peticion, revisar) {
+    for (const modelo of cadena) {
+      const registro = { tipo, modelo: modelo.nombre }
       try {
         const { respuesta, ...uso } = await preguntar(modelo, peticion)
-        const pista = revisarPista(respuesta, consulta, temas)
-        console.log(JSON.stringify({ ...registro, ...uso, sirve: pista !== null }))
-        if (pista) return { pista, modelo: modelo.nombre }
+        const hallada = revisar(respuesta)
+        console.log(JSON.stringify({ ...registro, ...uso, sirve: hallada !== null }))
+        if (hallada) return { ...hallada, modelo }
       } catch (e) {
         console.log(JSON.stringify({ ...registro, falla: e.message }))
       }
@@ -89,27 +94,47 @@ export function crearServidor({
 
   const negar = (codigo, motivo) => [codigo, { motivo, mensaje: MENSAJES[motivo] }]
 
-  async function darPista(cuerpo, persona, req) {
-    const consulta = leerConsulta(cuerpo)
-    const navegador = cuerpo?.invitado
-    if (!consulta || (!persona && !ES_ID.test(navegador ?? ''))) return [400, { mensaje: 'La consulta no es válida o el código es muy largo.' }]
+  // Pistas y preguntas gastan del mismo cupo. Si nadie responde, se devuelve.
+  async function conCupo(persona, navegador, req, sinNada, buscar) {
     if (!(await cuentas.activa())) return negar(503, 'apagada')
     const motivo = limites.entrar(direccion(req))
     if (motivo) return negar(429, motivo)
     try {
       const cupo = await cuentas.reservar({ persona, navegador })
       if (cupo.motivo) return negar(['bloqueado', 'registro'].includes(cupo.motivo) ? 403 : 429, cupo.motivo)
-      const hallada = await buscarPista(consulta)
-      if (!hallada) {
-        await cuentas.soltar(cupo.tomados)
-        return negar(502, 'falla')
-      }
-      const ejemplo = ES_EJEMPLO.test(cuerpo.ejemplo ?? '') ? cuerpo.ejemplo : null
-      const id = persona ? await cuentas.anotar(persona, { ejemplo, error: consulta.error, modelo: hallada.modelo }) : null
-      return [200, { ...hallada.pista, id, quedan: cupo.quedan }]
+      const hallada = await buscar()
+      if (hallada) return [200, { ...hallada, quedan: cupo.quedan }]
+      await cuentas.soltar(cupo.tomados)
+      return negar(502, sinNada)
     } finally {
       limites.salir()
     }
+  }
+  const identificado = (cuerpo, persona) => persona || ES_ID.test(cuerpo?.invitado ?? '')
+
+  async function darPista(cuerpo, persona, req) {
+    const consulta = leerConsulta(cuerpo)
+    if (!consulta || !identificado(cuerpo, persona)) return [400, { mensaje: 'La consulta no es válida o el código es muy largo.' }]
+    return conCupo(persona, cuerpo.invitado, req, 'falla', async () => {
+      const hallada = await consultar('pista', modelos, armarPeticion(consulta, temas), (r) => revisarPista(r, consulta, temas))
+      if (!hallada) return null
+      const { modelo, ...pista } = hallada
+      const ejemplo = ES_EJEMPLO.test(cuerpo.ejemplo ?? '') ? cuerpo.ejemplo : null
+      const id = persona ? await cuentas.anotar(persona, { ejemplo, error: consulta.error, modelo: modelo.nombre }) : null
+      return { ...pista, id }
+    })
+  }
+
+  // De las preguntas no se guarda nada: solo gastan cupo.
+  async function responder(cuerpo, persona, req) {
+    const pregunta = leerPregunta(cuerpo)
+    if (!pregunta || !identificado(cuerpo, persona)) return [400, { mensaje: 'Escribe una pregunta de hasta 500 caracteres.' }]
+    return conCupo(persona, cuerpo.invitado, req, 'sinRespuesta', async () => {
+      const turnos = leerTurnos(cuerpo)
+      const fragmentos = material.buscar(pregunta, turnos.at(-1)?.pregunta)
+      const hallada = await consultar('pregunta', material.modelos, armarPregunta(pregunta, fragmentos, turnos), (r) => revisarRespuesta(r, fragmentos))
+      return hallada && { ...hallada, modelo: undefined, empresa: empresaDe(hallada.modelo) ?? null }
+    })
   }
 
   // Lo que usa el visor. Devuelve [código, cuerpo].
@@ -121,15 +146,17 @@ export function crearServidor({
         firebase: acceso?.firebase ?? null,
         porInvitado: cuentas.porInvitado,
         porPersona: cuentas.porPersona,
-        empresas: [...new Set(modelos.map((m) => EMPRESAS[m.nombre.split(':')[0]]).filter(Boolean))],
+        empresas: empresas(modelos),
+        material: material && { empresas: empresas(material.modelos) },
       }]
     }
-    if (!['POST /pista', 'POST /paso', 'GET /cuenta', 'POST /cuenta', 'DELETE /cuenta'].includes(ruta)) return [404, { mensaje: 'No existe.' }]
+    const consulta = ruta === 'POST /pista' || (ruta === 'POST /pregunta' && material)
+    if (!consulta && !['POST /paso', 'GET /cuenta', 'POST /cuenta', 'DELETE /cuenta'].includes(ruta)) return [404, { mensaje: 'No existe.' }]
     if (req.headers.origin !== origen) return [403, { mensaje: 'Origen no permitido.' }]
 
     const token = permiso(req)
     const persona = token && acceso ? await acceso.verificarPersona(token) : null
-    if ((token || ruta !== 'POST /pista') && !persona) return negar(401, 'sesion')
+    if ((token || !consulta) && !persona) return negar(401, 'sesion')
     if (ruta === 'GET /cuenta') return [200, await cuentas.leer(persona)]
     if (ruta === 'DELETE /cuenta') {
       await cuentas.borrar(persona.uid)
@@ -137,6 +164,7 @@ export function crearServidor({
     }
     const cuerpo = await leerCuerpo(req)
     if (ruta === 'POST /pista') return darPista(cuerpo, persona, req)
+    if (ruta === 'POST /pregunta') return responder(cuerpo, persona, req)
     if (ruta === 'POST /paso') {
       if (!ES_ID.test(cuerpo?.id ?? '') || ![2, 3].includes(cuerpo.paso)) return [400, { mensaje: 'Paso no válido.' }]
       await cuentas.avanzar(persona, cuerpo.id, cuerpo.paso)
@@ -213,6 +241,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const temas = cargarTemas(e.AYUDA_TEMAS ?? 'app/content/help')
   const modelos = leerCadena(e.AYUDA_MODELOS)
   if (modelos.length === 0) throw new Error('Falta GEMINI_API_KEY o GROQ_API_KEY.')
+  const modelosChat = leerCadena(e.AYUDA_MODELOS_CHAT || CADENA)
   const total = Number(e.AYUDA_TOTAL_DIA) || 400
   const proyecto = e.AYUDA_PROYECTO
   const almacen = proyecto ? almacenFirestore({ proyecto, credencial: credencialDeCloudRun() }) : almacenEnMemoria()
@@ -220,6 +249,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     origen: e.AYUDA_ORIGEN ?? 'http://localhost:3000',
     temas,
     modelos,
+    material: { buscar: cargarMaterial(e.AYUDA_MATERIAL ?? 'ayuda/material'), modelos: modelosChat },
     limites: crearLimites({ total }),
     cuentas: crearCuentas(almacen, { total }),
     acceso: proyecto && e.AYUDA_FIREBASE_CLAVE
@@ -229,5 +259,5 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     panel: e.AYUDA_PANEL_CLIENTE && e.AYUDA_ADMIN
       ? { cliente: e.AYUDA_PANEL_CLIENTE, verificar: verificadorDelPanel({ cliente: e.AYUDA_PANEL_CLIENTE, correo: e.AYUDA_ADMIN }) }
       : null,
-  }).listen(Number(e.PORT) || 8080, () => console.log(`Ayuda lista: ${temas.length} temas, ${modelos.map((m) => m.nombre).join(', ')}`))
+  }).listen(Number(e.PORT) || 8080, () => console.log(`Ayuda lista: ${temas.length} temas. Pistas: ${modelos.map((m) => m.nombre).join(', ')}. Preguntas: ${modelosChat.map((m) => m.nombre).join(', ')}`))
 }

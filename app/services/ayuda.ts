@@ -1,7 +1,7 @@
-import type { Falla, Perfil, Pista, ServicioAyuda } from '@/app/types/ayuda'
+import type { Falla, Perfil, Pista, RespuestaMaterial, ServicioAyuda } from '@/app/types/ayuda'
 import { stripExpressionComments, stripRacketComments } from '@/app/lib/strip-comments'
 
-const SIN_CONEXION = 'No pude conectar con el servicio de pistas. Intenta de nuevo.'
+const SIN_CONEXION = 'No pude conectar con el servicio de ayuda. Intenta de nuevo.'
 const NAVEGADOR = 'flp-invitado'
 
 export class ErrorDeAyuda extends Error {
@@ -68,6 +68,9 @@ export function pedirPista(url: string, falla: Falla, permiso: string | null, ej
     },
   })
 }
+
+export const preguntarAlMaterial = (url: string, pregunta: string, permiso: string | null, anteriores: { pregunta: string; respuesta: string }[] = []) =>
+  pedir<RespuestaMaterial>(`${url}/pregunta`, { metodo: 'POST', permiso, cuerpo: { pregunta, anteriores, ...(!permiso && { invitado: navegador() }) } })
 
 export const anotarPaso = (url: string, permiso: string, id: string, paso: number) =>
   pedir(`${url}/paso`, { metodo: 'POST', permiso, cuerpo: { id, paso } }).catch(() => undefined)

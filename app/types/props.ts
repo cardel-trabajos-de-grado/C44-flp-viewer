@@ -7,7 +7,7 @@ import type { LogEntry } from './console'
 import type { HelpSection } from './help'
 import type { Example } from './examples'
 import type { GlossaryTerm } from './glossary'
-import type { ControlPista, Cuenta, Falla, Perfil, ServicioAyuda } from './ayuda'
+import type { ControlPista, ControlPregunta, Cuenta, Falla, Perfil, ServicioAyuda, VistaAyuda } from './ayuda'
 
 export interface EditorPanelProps {
   files: EditorFile[]
@@ -58,6 +58,8 @@ export interface AyudaBarraProps {
   abierto: boolean
   cuenta: Cuenta
   onPista: () => void
+  /** Ausente si el servicio no responde preguntas. */
+  onPreguntar?: () => void
   onCuenta: () => void
 }
 
@@ -96,7 +98,17 @@ export interface PedirPistaProps {
   onPedir: () => void
 }
 
+export interface PreguntarPanelProps {
+  servicio: ServicioAyuda
+  control: ControlPregunta
+  cuenta: Cuenta
+  onEntrar: () => void
+}
+
 export interface PistasPanelProps extends AyudaPanelProps {
+  vista: VistaAyuda
+  onVista: (vista: VistaAyuda) => void
+  pregunta: ControlPregunta
   falla: Falla | null
   onProbar: () => void
   onClose: () => void

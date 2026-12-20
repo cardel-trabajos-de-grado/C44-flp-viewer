@@ -23,8 +23,10 @@ import { useRacketSession } from '@/app/hooks/useRacketSession'
 import { useServicioAyuda } from '@/app/hooks/useServicioAyuda'
 import { useCuenta } from '@/app/hooks/useCuenta'
 import { usePista } from '@/app/hooks/usePista'
+import { usePregunta } from '@/app/hooks/usePregunta'
 import { usePanelPistas } from '@/app/hooks/usePanelPistas'
 import type { PlaygroundLayoutProps, ExpandedPanel } from '@/app/types/props'
+import type { VistaAyuda } from '@/app/types/ayuda'
 import type { Example } from '@/app/types/examples'
 import type { GeneratedGrammarFiles } from '@/app/types/editor'
 
@@ -36,11 +38,13 @@ export default function PlaygroundLayout({ examples, helpSections, glossaryTerms
   const servicio = useServicioAyuda()
   const cuenta = useCuenta(servicio ?? null)
   const pista = usePista(servicio ?? null, cuenta, session.falla, projectFiles.currentExampleId)
+  const pregunta = usePregunta(servicio ?? null, cuenta)
 
   const [grammarModalOpen, setGrammarModalOpen] = useState(false)
   const [initEnvModalOpen, setInitEnvModalOpen] = useState(false)
   const [cuentaAbierta, setCuentaAbierta] = useState(false)
   const [pistasAbiertas, setPistasAbiertas] = usePanelPistas()
+  const [vistaAyuda, setVistaAyuda] = useState<VistaAyuda>('pista')
   const [helpOpen, setHelpOpen] = useState(false)
   const [helpSectionId, setHelpSectionId] = useState<string>()
   const [expandedPanel, setExpandedPanel] = useState<ExpandedPanel>(null)
@@ -55,7 +59,13 @@ export default function PlaygroundLayout({ examples, helpSections, glossaryTerms
   // La pista se ve en la consola y solo con la sesión abierta.
   const hayError = session.falla !== null && session.sessionActive && !session.running && session.pendingSteps === 0
 
+  const alternarAyuda = (vista: VistaAyuda) => {
+    setPistasAbiertas(!pistasAbiertas || (servicio?.material != null && vistaAyuda !== vista))
+    setVistaAyuda(vista)
+  }
+
   const pedirPista = () => {
+    setVistaAyuda('pista')
     setPistasAbiertas(true)
     void pista.pedir()
   }
@@ -105,7 +115,8 @@ export default function PlaygroundLayout({ examples, helpSections, glossaryTerms
             hayError={hayError}
             cuenta={cuenta}
             abierto={pistasAbiertas}
-            onPista={() => (hayError && pista.estado.fase !== 'pista' ? pedirPista() : setPistasAbiertas(!pistasAbiertas))}
+            onPista={() => (hayError && pista.estado.fase !== 'pista' ? pedirPista() : alternarAyuda('pista'))}
+            onPreguntar={servicio.material ? () => alternarAyuda('preguntar') : undefined}
             onCuenta={() => setCuentaAbierta(true)}
           />
         )}
@@ -175,6 +186,9 @@ export default function PlaygroundLayout({ examples, helpSections, glossaryTerms
           <PistasPanel
             servicio={servicio}
             falla={hayError ? session.falla : null}
+            vista={vistaAyuda}
+            onVista={setVistaAyuda}
+            pregunta={pregunta}
             control={pista}
             cuenta={cuenta}
             sections={helpSections}

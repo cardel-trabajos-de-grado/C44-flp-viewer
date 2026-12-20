@@ -6,7 +6,7 @@ import type { AyudaPanelProps } from '@/app/types/props'
 const boton = 'px-2 py-1 rounded border border-[#3c3c3c] text-zinc-300 hover:text-white hover:bg-white/5 transition-colors'
 const botonPrincipal = 'px-2.5 py-1 rounded bg-sky-700 hover:bg-sky-600 text-white font-medium transition-colors'
 
-const restantes = (n: number) => (n === 1 ? 'Te queda 1 pista hoy.' : `Te quedan ${n} pistas hoy.`)
+const restantes = (n: number) => (n === 1 ? 'Te queda 1 consulta hoy.' : `Te quedan ${n} consultas hoy.`)
 
 export default function AyudaPanel({ servicio, control, cuenta, sections, onOpenFile, onOpenHelp, onEntrar }: Readonly<AyudaPanelProps>) {
   const { estado, pedir, avanzar } = control
@@ -39,7 +39,7 @@ export default function AyudaPanel({ servicio, control, cuenta, sections, onOpen
           )}
           {!sinCupo && (
             <span className="text-[11px] text-zinc-400">
-              {cuenta.perfil ? restantes(cuenta.perfil.quedan) : `Como invitado tienes ${servicio.porInvitado} al día.`}
+              {cuenta.perfil ? restantes(cuenta.perfil.quedan) : `Como invitado tienes ${servicio.porInvitado} consultas al día.`}
               {puedeEntrar && (
                 <>{' '}<button type="button" onClick={onEntrar} className="underline hover:text-zinc-200">Entra y tienes {servicio.porPersona}</button>.</>
               )}

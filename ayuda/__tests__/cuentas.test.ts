@@ -161,7 +161,7 @@ describe('servidor con cuentas', () => {
 
   it('walks through the life of an account', async () => {
     const ir = await levantar()
-    expect((await ir('GET', '/estado')).datos).toEqual({ activa: true, firebase: { projectId: 'p' }, porInvitado: 3, porPersona: 30, empresas: ['Google'] })
+    expect((await ir('GET', '/estado')).datos).toEqual({ activa: true, material: null, firebase: { projectId: 'p' }, porInvitado: 3, porPersona: 30, empresas: ['Google'] })
     expect((await ir('GET', '/cuenta', 'ana')).datos).toEqual({ registrado: false })
     expect((await ir('POST', '/pista', 'ana', consulta)).datos.motivo).toBe('registro')
     expect((await ir('POST', '/cuenta', 'ana', {})).codigo).toBe(400)
