@@ -93,6 +93,12 @@ export interface CuentaModalProps {
   onClose: () => void
 }
 
+export interface AcercaModalProps {
+  conAyuda: boolean
+  conChat: boolean
+  onClose: () => void
+}
+
 export interface PedirPistaProps {
   empresas: string[]
   onPedir: () => void
@@ -238,6 +244,7 @@ export interface NavbarProps {
   stepMode: boolean
   onStepModeToggle: () => void
   ayuda?: ReactNode
+  onAcerca: () => void
 }
 
 export interface InitEnvModalProps {

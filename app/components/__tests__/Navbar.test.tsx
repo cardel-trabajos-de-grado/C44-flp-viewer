@@ -19,6 +19,7 @@ function makeProps(overrides = {}) {
     onStop: vi.fn(),
     onClear: vi.fn(),
     onHelpOpen: vi.fn(),
+    onAcerca: vi.fn(),
     running: false,
     stepMode: false,
     onStepModeToggle: vi.fn(),

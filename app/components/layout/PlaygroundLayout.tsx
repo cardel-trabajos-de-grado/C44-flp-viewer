@@ -16,6 +16,7 @@ import CuentaModal from '../cuenta/CuentaModal'
 import EnvironmentPanel from '../environment/EnvironmentPanel'
 import GrammarModal from '../modals/GrammarModal'
 import WelcomeModal from '../modals/WelcomeModal'
+import AcercaModal from '../modals/AcercaModal'
 import InitEnvModal from '../modals/InitEnvModal'
 import HelpDrawer from '../help/HelpDrawer'
 import { useProjectFiles } from '@/app/hooks/useProjectFiles'
@@ -42,6 +43,7 @@ export default function PlaygroundLayout({ examples, helpSections, glossaryTerms
 
   const [grammarModalOpen, setGrammarModalOpen] = useState(false)
   const [initEnvModalOpen, setInitEnvModalOpen] = useState(false)
+  const [acercaAbierto, setAcercaAbierto] = useState(false)
   const [cuentaAbierta, setCuentaAbierta] = useState(false)
   const [pistasAbiertas, setPistasAbiertas] = usePanelPistas()
   const [vistaAyuda, setVistaAyuda] = useState<VistaAyuda>('pista')
@@ -107,6 +109,7 @@ export default function PlaygroundLayout({ examples, helpSections, glossaryTerms
         onStop={session.stop}
         onClear={session.clear}
         onHelpOpen={() => openHelp()}
+        onAcerca={() => setAcercaAbierto(true)}
         running={session.sessionActive}
         stepMode={session.stepMode}
         onStepModeToggle={session.toggleStepMode}
@@ -228,6 +231,8 @@ export default function PlaygroundLayout({ examples, helpSections, glossaryTerms
         initialSectionId={helpSectionId}
         onLoadExample={handleExampleSelect}
       />
+
+      {acercaAbierto && <AcercaModal conAyuda={!!servicio} conChat={!!servicio?.material} onClose={() => setAcercaAbierto(false)} />}
 
       {servicio && cuentaAbierta && (cuenta.perfil
         ? <CuentaModal perfil={cuenta.perfil} salir={cuenta.salir} borrar={cuenta.borrar} onClose={() => setCuentaAbierta(false)} />

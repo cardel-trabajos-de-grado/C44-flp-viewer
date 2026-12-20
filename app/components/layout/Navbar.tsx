@@ -16,6 +16,7 @@ export default function Navbar({
   stepMode,
   onStepModeToggle,
   ayuda,
+  onAcerca,
 }: Readonly<NavbarProps>) {
   const [dropdownOpen, setDropdownOpen] = useState(false)
   const dropdownRef = useRef<HTMLDivElement>(null)
@@ -33,7 +34,7 @@ export default function Navbar({
   return (
     <header className="flex items-center gap-1 px-3 py-1.5 bg-[#323233] border-b border-[#3c3c3c] shrink-0 h-10">
       <span className="text-sm font-semibold text-zinc-200 mr-2">FLP Viewer</span>
-      <span className="text-zinc-400 text-xs hidden sm:block">Intérprete Educativo</span>
+      <button type="button" onClick={onAcerca} title="Quiénes hicieron esta aplicación" className="text-xs px-2 py-1 rounded whitespace-nowrap text-zinc-400 hover:text-white hover:bg-white/10 transition-colors">Acerca de</button>
 
       <div className="w-px h-4 bg-[#3c3c3c] mx-2" />
 
